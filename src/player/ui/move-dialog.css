@@ -1,0 +1,209 @@
+  .move-dialog-mask {
+    position: fixed !important; inset: 0 !important; z-index: 2147483100 !important;
+    background: rgba(0, 0, 0, 0.2) !important; backdrop-filter: blur(4px) !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+    -webkit-font-smoothing: antialiased !important;
+    animation: mdFadeIn .15s ease !important;
+  }
+  @keyframes mdFadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+  .move-dialog-box {
+    width: 700px !important; max-width: calc(100vw - 32px) !important; max-height: 90vh !important;
+    background: #ffffff !important; border-radius: 8px !important;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1) !important;
+    display: flex !important; flex-direction: column !important;
+    position: relative !important; overflow: hidden !important;
+    color: #111827 !important;
+  }
+
+  /* 顶部标题栏 min-h-[60px] */
+  .move-dialog-header {
+    display: flex !important; align-items: center !important; justify-content: space-between !important;
+    min-height: 60px !important; padding: 16px 24px !important; border-bottom: 1px solid #e5e7eb !important;
+    background: #ffffff !important; border-top-left-radius: 8px !important; border-top-right-radius: 8px !important;
+    flex-shrink: 0 !important; user-select: none !important;
+  }
+  .move-dialog-header-left {
+    display: flex !important; align-items: center !important; gap: 12px !important; flex: 1 !important; min-width: 0 !important;
+  }
+  .move-dialog-header-left h2 {
+    margin: 0 !important; font-size: 18px !important; font-weight: 500 !important; color: #111827 !important;
+  }
+  .move-dialog-folder-count {
+    font-size: 14px !important; color: #6b7280 !important; display: inline-flex !important; align-items: center !important; gap: 4px !important;
+  }
+  .move-dialog-folder-count svg {
+    width: 16px !important; height: 16px !important; color: #6b7280 !important;
+  }
+  .move-dialog-folder-count b {
+    color: #374151 !important; font-weight: 500 !important;
+  }
+
+  .move-dialog-close {
+    border: none !important; background: transparent !important; color: #9ca3af !important;
+    cursor: pointer !important; font-size: 14px !important; padding: 4px !important; border-radius: 6px !important;
+    display: inline-flex !important; align-items: center !important; gap: 4px !important;
+    transition: color .15s !important;
+  }
+  .move-dialog-close:hover { color: #4b5563 !important; }
+  .move-dialog-close svg { width: 20px !important; height: 20px !important; }
+
+  /* 工具栏：搜索 */
+  .move-dialog-toolbar {
+    display: flex !important; align-items: center !important; background: #f9fafb !important;
+    padding: 8px 16px !important; flex-shrink: 0 !important;
+  }
+  .move-dialog-search-wrap {
+    position: relative !important; flex: 1 !important; min-width: 0 !important;
+  }
+  .move-dialog-search-icon {
+    position: absolute !important; left: 12px !important; top: 50% !important; transform: translateY(-50%) !important;
+    color: #9ca3af !important; pointer-events: none !important; display: flex !important; align-items: center !important;
+  }
+  .move-dialog-search-icon svg { width: 16px !important; height: 16px !important; }
+  .move-dialog-search {
+    width: 100% !important; height: 36px !important; padding: 8px 12px 8px 36px !important;
+    border: 1px solid #d1d5db !important; border-radius: 6px !important; background: #ffffff !important;
+    font-size: 14px !important; color: #111827 !important; outline: none !important; box-sizing: border-box !important;
+    transition: border-color .15s, box-shadow .15s !important;
+  }
+  .move-dialog-search:focus {
+    border-color: #3b82f6 !important; box-shadow: 0 0 0 2px rgba(59,130,246,0.2) !important;
+  }
+
+  /* 最近使用横排胶囊行 */
+  .move-dialog-recent-bar {
+    display: flex !important; align-items: center !important; gap: 12px !important;
+    padding: 8px 16px !important; border-bottom: 1px solid #f3f4f6 !important; flex-shrink: 0 !important;
+  }
+  .move-dialog-recent-label {
+    font-size: 14px !important; color: #6b7280 !important; flex-shrink: 0 !important;
+  }
+  .move-dialog-recent-list {
+    display: flex !important; align-items: center !important; gap: 8px !important; overflow-x: auto !important; white-space: nowrap !important;
+    scrollbar-width: none !important;
+  }
+  .move-dialog-recent-list::-webkit-scrollbar { display: none !important; }
+  .move-dialog-recent-chip {
+    display: inline-flex !important; align-items: center !important; gap: 6px !important;
+    padding: 6px 12px !important; border-radius: 9999px !important; font-size: 14px !important;
+    border: none !important; cursor: pointer !important; background: #f3f4f6 !important; color: #374151 !important;
+    transition: background .15s !important; flex-shrink: 0 !important;
+  }
+  .move-dialog-recent-chip:hover { background: #e5e7eb !important; }
+  .move-dialog-recent-chip.active { background: #eff6ff !important; color: #2563eb !important; }
+  .move-dialog-recent-chip img { width: 20px !important; height: 20px !important; object-fit: contain !important; }
+  .move-dialog-recent-chip span { max-width: 130px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+
+  /* 面包屑行 */
+  .move-dialog-crumbs {
+    display: flex !important; align-items: center !important; padding: 8px 16px !important;
+    border-bottom: 1px solid #f3f4f6 !important; flex-shrink: 0 !important; overflow-x: auto !important;
+    white-space: nowrap !important; font-size: 14px !important; color: #374151 !important;
+  }
+  .move-dialog-crumb {
+    display: inline-flex !important; align-items: center !important; gap: 6px !important;
+    padding: 4px 8px !important; border-radius: 6px !important; border: none !important; background: transparent !important;
+    color: #4b5563 !important; cursor: pointer !important; transition: all .15s !important;
+  }
+  .move-dialog-crumb:hover { color: #2563eb !important; background: #eff6ff !important; }
+  .move-dialog-crumb.current {
+    font-weight: 500 !important; color: #111827 !important; cursor: default !important;
+  }
+  .move-dialog-crumb.current:hover { background: transparent !important; color: #111827 !important; }
+  .move-dialog-crumb svg { width: 16px !important; height: 16px !important; }
+  .move-dialog-crumb-sep {
+    display: inline-flex !important; align-items: center !important; color: #9ca3af !important; margin: 0 4px !important;
+  }
+  .move-dialog-crumb-sep svg { width: 16px !important; height: 16px !important; }
+
+  /* 文件夹列表主体 */
+  .move-dialog-list-wrap {
+    flex: 1 !important; overflow-y: auto !important; overflow-x: hidden !important; min-height: 280px !important; max-height: calc(100vh - 340px) !important;
+  }
+  .move-dialog-list {
+    display: flex !important; flex-direction: column !important;
+  }
+  .move-dialog-item {
+    display: flex !important; align-items: center !important; gap: 12px !important;
+    padding: 12px 16px !important; border-bottom: 1px solid #f3f4f6 !important;
+    cursor: pointer !important; transition: background .12s !important; user-select: none !important;
+  }
+  .move-dialog-item:hover { background: #f9fafb !important; }
+  .move-dialog-item.selected { background: #eff6ff !important; }
+
+  .move-dialog-item-icon {
+    width: 48px !important; height: 48px !important; display: flex !important; align-items: center !important; justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+  .move-dialog-item-icon img { width: 40px !important; height: 40px !important; object-fit: contain !important; }
+
+  .move-dialog-item-content {
+    flex: 1 !important; min-width: 0 !important; overflow: hidden !important;
+  }
+  .move-dialog-item-name {
+    font-size: 14px !important; color: #111827 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+    display: block !important;
+  }
+  .move-dialog-item.selected .move-dialog-item-name { color: #1d4ed8 !important; font-weight: 500 !important; }
+  .move-dialog-item-meta {
+    font-size: 13px !important; color: #6b7280 !important; margin-top: 2px !important;
+  }
+
+  .move-dialog-empty, .move-dialog-loading {
+    display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+    padding: 60px 20px !important; color: #9ca3af !important; font-size: 14px !important; gap: 8px !important;
+  }
+  .move-dialog-loaded-all {
+    text-align: center !important; padding: 16px 0 !important; font-size: 13px !important; color: #9ca3af !important;
+  }
+
+  /* 新建文件夹行 */
+  .move-dialog-newfolder {
+    display: flex !important; align-items: center !important; gap: 10px !important;
+    padding: 10px 16px !important; background: #f9fafb !important; border-bottom: 1px solid #e5e7eb !important; flex-shrink: 0 !important;
+  }
+  .move-dialog-newfolder input {
+    flex: 1 !important; height: 36px !important; border-radius: 6px !important;
+    border: 1px solid #d1d5db !important; background: #ffffff !important;
+    padding: 0 12px !important; color: #111827 !important; font-size: 14px !important; outline: none !important;
+  }
+  .move-dialog-newfolder input:focus { border-color: #3b82f6 !important; }
+
+  /* 页脚 */
+  .move-dialog-footer {
+    display: flex !important; align-items: center !important; justify-content: space-between !important;
+    padding: 16px 24px !important; border-top: 1px solid #e5e7eb !important; background: #f9fafb !important;
+    border-bottom-left-radius: 8px !important; border-bottom-right-radius: 8px !important;
+    flex-shrink: 0 !important;
+  }
+  .move-dialog-footer-left {
+    display: flex !important; align-items: center !important; gap: 12px !important;
+  }
+  .move-dialog-footer-right {
+    display: flex !important; align-items: center !important; gap: 12px !important;
+  }
+  .move-dialog-btn {
+    height: 40px !important; padding: 0 16px !important; border-radius: 6px !important;
+    font-size: 14px !important; font-weight: 500 !important;
+    cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    transition: background .15s, border-color .15s !important;
+  }
+  .move-dialog-btn.cancel,
+  .move-dialog-footer-left .move-dialog-btn {
+    background: #ffffff !important; color: #374151 !important; border: 1px solid #d1d5db !important;
+  }
+  .move-dialog-btn.cancel:hover,
+  .move-dialog-footer-left .move-dialog-btn:hover { background: #f9fafb !important; border-color: #9ca3af !important; }
+
+  .move-dialog-btn.primary {
+    background: #3b82f6 !important; border: 1px solid #3b82f6 !important; color: #ffffff !important;
+  }
+  .move-dialog-btn.primary:hover { background: #2563eb !important; border-color: #2563eb !important; }
+  .move-dialog-btn.primary:disabled { opacity: .5 !important; cursor: not-allowed !important; }
+
+  .move-dialog-mask button,
+  .move-dialog-mask input {
+    font-family: inherit !important;
+  }

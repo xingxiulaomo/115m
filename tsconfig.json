@@ -1,0 +1,9 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["chrome", "node", "wxt/vite-builder-env"],
+    "noUncheckedIndexedAccess": false
+  },
+  "exclude": ["dist", "backup"]
+}

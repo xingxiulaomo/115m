@@ -1,0 +1,31 @@
+/* ====== 115m 新版设计令牌（极简 · 仅浅色） ======
+ *
+ * 只收敛「会变化的东西」：颜色、圆角、间距、阴影。
+ * 全部挂在面板根节点上，不外泄到页面，也不做明暗主题切换
+ * （115 新版页面本身固定浅色，面板跟随即可）。
+ */
+
+.m115-modern-scope {
+  --m-surface: #ffffff;
+  --m-surface-2: #f8fafc;
+  --m-surface-3: #f1f5f9;
+  --m-border: #e2e8f0;
+  --m-border-strong: #cbd5e1;
+  --m-text: #0f172a;
+  --m-text-2: #64748b;
+  --m-text-3: #94a3b8;
+  --m-accent: #2563eb;
+  --m-accent-soft: #eff6ff;
+
+  --m-radius-sm: 6px;
+  --m-radius-md: 8px;
+  --m-radius-lg: 12px;
+  --m-radius-full: 999px;
+
+  --m-gap-sm: 6px;
+  --m-gap-md: 10px;
+  --m-gap-lg: 14px;
+
+  --m-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --m-shadow-md: 0 12px 28px -8px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06);
+}

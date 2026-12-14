@@ -1,0 +1,40 @@
+{
+  "name": "115m",
+  "version": "2.9.0",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "node scripts/release.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "ship": "pnpm check && pnpm build",
+    "doctor": "node scripts/doctor.mjs",
+    "release-check": "node scripts/release-check.mjs",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@cbingbing/demuxer": "^2.4.1",
+    "blueimp-md5": "^2.19.0",
+    "hls.js": "^1.7.3",
+    "lucide": "^1.62.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/blueimp-md5": "^2.18.2",
+    "@types/chrome": "^0.2.9",
+    "@types/node": "^26.6.5",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "jsdom": "^30.1.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vite": "^8.3.5",
+    "vitest": "^4.1.11",
+    "wxt": "^0.21.5"
+  }
+}

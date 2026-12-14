@@ -1,0 +1,742 @@
+/*
+ * 115m 大图查看器样式（自洽：不依赖任何页面的全局令牌）
+ *
+ * 由 legacy/media-wall-images.css 的 viewer 段抽出，旧版那份保持原样冻结；
+ * 令牌在本文件内以 .m115-viewer 为作用域重新声明，因此新旧两版共用同一套视觉。
+ */
+
+/* ===== 设计令牌（作用域限定在查看器根节点，不外泄） ===== */
+.m115-viewer {
+  --m115-bg-obsidian: rgba(17, 17, 19, 0.94);
+  --m115-bg-mask: rgba(17, 17, 19, 0.82);
+  --m115-bg-glass-card: rgba(17, 17, 19, 0.75);
+  --m115-bg-glass-btn: rgba(255, 255, 255, 0.06);
+  --m115-bg-glass-btn-hover: rgba(255, 255, 255, 0.12);
+
+  /* 2. 文本灰阶 Tokens */
+  --m115-text-title: #ffffff;
+  --m115-text-regular: rgba(255, 255, 255, 0.88);
+  --m115-text-muted: rgba(255, 255, 255, 0.55);
+
+  /* 3. 双蓝角色 & 危险珊瑚红 Tokens */
+  --m115-aurora-hover: hsl(210deg, 100%, 70%);     /* 瞬时极光（亮） */
+  --m115-accent-active: hsl(210deg, 42%, 72%);     /* 常驻选中（暗） */
+  --m115-danger: #f87171;                         /* 珊瑚红危险色 */
+  --m115-danger-bg: rgba(248, 113, 113, 0.16);
+  --m115-danger-border: rgba(248, 113, 113, 0.45);
+
+  /* 4. 发丝微光与晶体材质 Tokens */
+  --m115-border-subtle: 1px solid rgba(255, 255, 255, 0.1);
+  --m115-border-hover: 1px solid rgba(255, 255, 255, 0.22);
+  --m115-glass-blur: blur(24px) saturate(190%);
+  --m115-shadow-floating: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
+  --m115-inset-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+
+  /* 5. 圆角阶梯 Tokens (超椭圆系) */
+  --m115-radius-badge: 4px;
+  --m115-radius-thumb: 6px;
+  --m115-radius-btn: 8px;
+  --m115-radius-panel: 12px;
+  --m115-radius-pill: 20px;
+
+  /* 6. 动效曲线与速度 Tokens */
+  --m115-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --m115-duration-fast: 0.16s;
+  --m115-duration-normal: 0.22s;
+}
+
+/* ===== 以下为查看器结构与组件样式 ===== */
+.m115-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  z-index: 2147483647;
+}
+
+html.m115-viewer-locked,
+body.m115-viewer-locked {
+  overflow: hidden !important;
+}
+
+/* 屏蔽 115 官方全屏防截屏倾斜数字水印 (挂载在 body 根部，类名以 fp- 开头，z-index 顶格) */
+html.m115-viewer-locked body > div[class^="fp-"],
+html.m115-viewer-locked div[class^="fp-"] {
+  display: none !important;
+}
+
+/*
+ * 不用全屏 backdrop-filter。
+ *
+ * 全屏 `backdrop-filter` 会让 Chrome 把下层的整页（含 115 的列表、logo、顶部按钮）
+ * 重新光栅化成一张离屏纹理。切图那一刻正好在解码 1.6MB 原图，内存压力上来后，
+ * 下层里"已缓存"的图标会被丢弃重绘，在遮罩上短暂露出浏览器的破图占位框
+ * （用户看到的就是左上 / 右上那两个小方框）。
+ *
+ * 底色本身是 94% 不透明，模糊在这个透明度下几乎看不出来，去掉没有视觉损失，
+ * 还省掉一整层全屏合成。
+ */
+.m115-viewer {
+  background: var(--m115-bg-obsidian);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity var(--m115-duration-normal) var(--m115-ease-out);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.m115-viewer.active {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.m115-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  color: var(--m115-text-title);
+  background: var(--m115-bg-glass-card);
+  border-bottom: var(--m115-border-subtle);
+  backdrop-filter: var(--m115-glass-blur);
+  -webkit-backdrop-filter: var(--m115-glass-blur);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  z-index: 1050;
+}
+
+.m115-viewer-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.m115-viewer-title {
+  flex: 0 1 480px;
+  min-width: 0;
+  max-width: min(50vw, 480px);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--m115-text-regular);
+  letter-spacing: 0.2px;
+}
+
+.m115-viewer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 右上角关闭按钮：完全对齐播放器关闭小钮 (超椭圆无光效，极其纯正安静) */
+.m115-viewer-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color var(--m115-duration-fast) ease, color var(--m115-duration-fast) ease, transform var(--m115-duration-fast) ease;
+}
+
+.m115-viewer-close-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2px;
+}
+
+.m115-viewer-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+.m115-viewer-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 24px 84px; /* 展开状态下为胶卷条充分留出 84px 净空，绝对不遮挡任何图片像素 */
+  box-sizing: border-box;
+  transition: padding-bottom var(--m115-duration-normal) var(--m115-ease-out);
+}
+
+.m115-viewer-stage.thumbs-collapsed {
+  padding-bottom: 12px; /* 收起状态下占满全屏并保持安全留白 */
+}
+
+.m115-viewer-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 右下角删除键 (完全对齐播放器三联删除微胶囊：高度24px，11px字，悬停珊瑚红极光) */
+.m115-viewer-frame-delete {
+  position: absolute;
+  right: 24px;
+  bottom: 84px;
+  z-index: 1060;
+  height: 24px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: var(--m115-radius-btn);
+  background: rgba(17, 17, 19, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.25px;
+  cursor: pointer;
+  opacity: 0; /* 平时完全隐匿，零遮挡观图 */
+  pointer-events: none;
+  backdrop-filter: var(--m115-glass-blur);
+  -webkit-backdrop-filter: var(--m115-glass-blur);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), var(--m115-inset-highlight);
+  user-select: none;
+  overflow: hidden;
+  transition: opacity var(--m115-duration-normal) var(--m115-ease-out), background-color var(--m115-duration-normal) var(--m115-ease-out), border-color var(--m115-duration-normal) var(--m115-ease-out), color var(--m115-duration-normal) var(--m115-ease-out), transform var(--m115-duration-normal) var(--m115-ease-out), bottom var(--m115-duration-normal) var(--m115-ease-out);
+}
+
+/* 胶卷条收起时位置下移，贴紧底部安全区 */
+.m115-viewer-frame-delete.thumbs-collapsed {
+  bottom: 22px;
+}
+
+/* 鼠标悬停在画面时优雅浮现 */
+.m115-viewer:hover .m115-viewer-frame-delete,
+.m115-viewer-frame-delete:focus-visible {
+  opacity: 0.75;
+  pointer-events: auto;
+}
+
+.m115-viewer-frame-delete svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  stroke-width: 1.6px;
+  flex: 0 0 auto;
+  transition: transform var(--m115-duration-fast) ease, color var(--m115-duration-fast) ease;
+}
+
+/* 播放器三联删除特调珊瑚红地平线微光 */
+.m115-viewer-frame-delete::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(
+    0deg,
+    #ffffff,
+    #f87171,
+    rgba(248, 113, 113, 0.5),
+    12%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity var(--m115-duration-normal) var(--m115-ease-out);
+}
+
+.m115-viewer-frame-delete:hover {
+  opacity: 1 !important;
+  background: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+  box-shadow: 0 4px 18px rgba(248, 113, 113, 0.2);
+  transform: translateY(-0.5px);
+  pointer-events: auto;
+}
+
+.m115-viewer-frame-delete:hover::after {
+  opacity: 0.95;
+}
+
+.m115-viewer-frame-delete:hover svg {
+  color: #f87171;
+  filter: drop-shadow(0 0 3px rgba(248, 113, 113, 0.6));
+}
+
+.m115-viewer-frame.is-zoomed {
+  cursor: grab;
+}
+
+.m115-viewer-frame.is-dragging {
+  cursor: grabbing;
+}
+
+.m115-viewer-image {
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: auto;
+  transform-origin: center center;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+  z-index: 1;
+}
+
+.m115-viewer-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--m115-radius-pill);
+  background: var(--m115-bg-mask);
+  border: var(--m115-border-subtle);
+  color: var(--m115-text-regular);
+  font-size: 12px;
+  line-height: 1;
+  backdrop-filter: var(--m115-glass-blur);
+  -webkit-backdrop-filter: var(--m115-glass-blur);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .15s ease, visibility .15s ease;
+  pointer-events: none;
+}
+
+.m115-viewer-loading.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.m115-viewer-loading::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--m115-aurora-hover);
+}
+
+.m115-viewer-loading.is-visible::before {
+  animation: m115-viewer-spin .7s linear infinite;
+}
+
+@keyframes m115-viewer-spin {
+  to { transform: rotate(360deg); }
+}
+
+.m115-viewer-image.is-dragging {
+  cursor: grabbing;
+  transition: none !important;
+}
+
+.m115-viewer-zoom-hint {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--m115-radius-badge);
+  background: hsla(210deg, 42%, 72%, 0.14);
+  border: 1px solid hsla(210deg, 42%, 72%, 0.25);
+  color: var(--m115-accent-active);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.m115-viewer-zoom-hint.is-active {
+  opacity: 1;
+}
+
+.m115-viewer-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1040;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--m115-radius-panel);
+  border: var(--m115-border-subtle);
+  color: var(--m115-text-regular);
+  background: var(--m115-bg-glass-card);
+  backdrop-filter: var(--m115-glass-blur);
+  -webkit-backdrop-filter: var(--m115-glass-blur);
+  box-shadow: var(--m115-shadow-floating);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0; /* 平时完全隐匿，零遮挡观图 */
+  pointer-events: none;
+  transition: opacity var(--m115-duration-normal) var(--m115-ease-out), transform var(--m115-duration-normal) var(--m115-ease-out), background-color var(--m115-duration-normal) var(--m115-ease-out), border-color var(--m115-duration-normal) var(--m115-ease-out), color var(--m115-duration-normal) var(--m115-ease-out);
+}
+
+.m115-viewer-prev {
+  left: 20px;
+  transform: translateY(-50%) translateX(-6px);
+}
+
+.m115-viewer-next {
+  right: 20px;
+  transform: translateY(-50%) translateX(6px);
+}
+
+/* 鼠标在查看器中活动悬停时，左右按钮优雅浮现 */
+.m115-viewer:hover .m115-viewer-nav,
+.m115-viewer-nav:focus-visible {
+  opacity: 0.75;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* 直接悬停到切图按钮上时：外扩高亮 */
+.m115-viewer-nav:hover {
+  background: rgba(17, 17, 19, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  color: #fff !important;
+  opacity: 1 !important;
+  transform: translateY(-50%) scale(1.06) !important;
+  pointer-events: auto;
+}
+
+.m115-viewer-nav svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* 缩略图胶卷条 */
+.m115-viewer-thumbs-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 72px;
+  background: var(--m115-bg-mask);
+  border-top: var(--m115-border-subtle);
+  backdrop-filter: var(--m115-glass-blur);
+  -webkit-backdrop-filter: var(--m115-glass-blur);
+  display: flex;
+  align-items: center;
+  z-index: 1050;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform var(--m115-duration-normal) var(--m115-ease-out);
+}
+
+.m115-viewer-thumbs-wrap.is-collapsed {
+  transform: translateY(100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 底部胶卷条展开/收起手柄 (效仿播放器侧键设计语言：展开时一直显示，收起时悬停浮现) */
+.m115-viewer-thumbs-toggle {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90px;
+  height: 8px;
+  padding: 0;
+  box-sizing: border-box;
+  background: var(--m115-bg-glass-btn);
+  border: var(--m115-border-subtle);
+  border-bottom: none;
+  border-radius: 14% 14% 0 0 / 100% 100% 0 0;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 1060;
+  opacity: 0.55; /* 展开状态下一直常驻显示 */
+  pointer-events: auto;
+  user-select: none;
+  transition: all var(--m115-duration-normal) var(--m115-ease-out);
+}
+
+/* 内部纤薄发丝微光微芯 (横向) */
+.m115-viewer-thumbs-toggle .m115-v2-handle-filament {
+  width: 32px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.45);
+  transition: all 0.22s ease;
+  pointer-events: none;
+}
+
+/* 触碰手柄悬停：翼根外扩提亮，发丝发光 */
+.m115-viewer-thumbs-toggle:hover {
+  opacity: 0.95 !important;
+  height: 12px;
+  top: -12px;
+  background: rgba(24, 24, 26, 0.75);
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+}
+
+.m115-viewer-thumbs-toggle:hover .m115-v2-handle-filament {
+  background: #ffffff;
+  width: 46px;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+}
+
+/* 展开激活状态：低饱和冷灰蓝微光，融入中性体系 */
+.m115-viewer-thumbs-toggle.open .m115-v2-handle-filament {
+  background: hsla(210deg, 45%, 76%, 0.85);
+  box-shadow: 0 0 4px hsla(210deg, 45%, 70%, 0.3);
+}
+
+/* 胶卷条收起状态（is-collapsed）：平时完全隐匿不遮挡看图，悬停时贴合在视口最底部随时呼出 */
+.m115-viewer-thumbs-wrap.is-collapsed .m115-viewer-thumbs-toggle {
+  top: -14px;
+  height: 14px;
+  opacity: 0; /* 收起时平时完全隐形 */
+  pointer-events: none;
+  background: rgba(17, 17, 19, 0.85);
+  border: var(--m115-border-subtle);
+  border-bottom: none;
+}
+
+.m115-viewer:hover .m115-viewer-thumbs-wrap.is-collapsed .m115-viewer-thumbs-toggle,
+.m115-viewer-thumbs-wrap.is-collapsed:hover .m115-viewer-thumbs-toggle {
+  opacity: 0.65;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.m115-viewer-thumbs-wrap.is-collapsed .m115-viewer-thumbs-toggle:hover {
+  opacity: 1 !important;
+  height: 18px;
+  top: -18px;
+  pointer-events: auto;
+}
+
+.m115-viewer-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.m115-viewer-thumbs::-webkit-scrollbar {
+  display: none;
+}
+
+.m115-viewer-thumb {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--m115-radius-thumb);
+  border: 1.5px solid transparent;
+  background: var(--m115-bg-glass-btn);
+  cursor: pointer;
+  overflow: hidden;
+  padding: 0;
+  transition: border-color var(--m115-duration-fast) ease, transform var(--m115-duration-fast) ease, box-shadow var(--m115-duration-fast) ease;
+}
+
+.m115-viewer-thumb:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+.m115-viewer-thumb.is-active {
+  border-color: var(--m115-accent-active);
+  box-shadow: 0 0 10px hsla(210deg, 42%, 72%, 0.35);
+}
+
+.m115-viewer-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.6;
+  transition: opacity var(--m115-duration-fast) ease;
+}
+
+.m115-viewer-thumb:hover img {
+  opacity: 0.85;
+}
+
+.m115-viewer-thumb.is-active img {
+  opacity: 1;
+}
+
+.m115-viewer-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 86px;
+  transform: translateX(-50%);
+  z-index: 10000000;
+  padding: 8px 16px;
+  border-radius: var(--m115-radius-pill);
+  background: var(--m115-bg-obsidian);
+  border: var(--m115-border-subtle);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  backdrop-filter: var(--m115-glass-blur);
+  -webkit-backdrop-filter: var(--m115-glass-blur);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+}
+
+/* ===== 渐进加载三层（仅 progressive 模式） ===== */
+
+/*
+ * 画布：absolute + inset:0 撑出**确定高度**，图片的 height:100% 才有参照物。
+ * 直接给 flex 子元素里的 img 用百分比高度会被当成 auto（浏览器不允许百分比相对
+ * 由内容/flex 推导的高度解析），结果宽度撑满、高度按比例溢出屏幕——就是"自动放大"。
+ */
+.m115-viewer-frame.is-progressive .m115-viewer-canvas {
+  position: absolute;
+  inset: 0;
+  transform-origin: center center;
+  transition: transform 0.16s var(--m115-ease-out);
+}
+
+.m115-viewer.active .m115-viewer-frame.is-progressive .m115-viewer-canvas {
+  will-change: transform;
+}
+
+.m115-viewer-frame.is-progressive .m115-viewer-canvas.is-dragging {
+  transition: none !important;
+}
+
+.m115-viewer-frame.is-progressive .m115-viewer-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.18s var(--m115-ease-out);
+}
+
+/*
+ * 必须 !important：115 页面有一条全局规则
+ *   img:not(#\#):not(#\#):not(#\#) { height: auto }
+ * 三个 :not(#) 让它的特异性高到 (0,3,1)，会盖住任何普通层级选择器。
+ * 不加这层，图片高度永远按比例算，宽度撑满、高度溢出屏幕（"自动放大"）。
+ */
+
+.m115-viewer-frame.is-progressive .m115-viewer-layer.is-visible {
+  opacity: 1;
+}
+
+/* 铺底层不做淡入：切图瞬间必须立刻有画面 */
+.m115-viewer-frame.is-progressive .m115-viewer-layer-base {
+  opacity: 1;
+  transition: none;
+}
+
+/*
+ * ===== 反制 115 的全局 button 样式 =====
+ *
+ * 115 页面有这条规则：
+ *   button:not(#\#):not(#\#):not(#\#) { background: rgba(0,0,0,0); border-style: none }
+ * 特异性 (0,3,1)，把查看器里所有按钮的胶囊底和描边都清掉了：
+ *   - 删除键只剩红色图标/文字和底部光晕
+ *   - 胶卷条把手只剩中间那根细线
+ * 这里按原视觉再声明一遍，统一 !important。
+ */
+.m115-viewer .m115-viewer-close-btn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.m115-viewer .m115-viewer-close-btn:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+.m115-viewer .m115-viewer-nav {
+  background: var(--m115-bg-glass-card) !important;
+  border: var(--m115-border-subtle) !important;
+}
+
+.m115-viewer .m115-viewer-frame-delete {
+  background: rgba(17, 17, 19, 0.65) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.m115-viewer .m115-viewer-frame-delete:hover {
+  background: rgba(248, 113, 113, 0.12) !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+
+.m115-viewer .m115-viewer-thumbs-toggle {
+  background: var(--m115-bg-glass-btn) !important;
+  border: var(--m115-border-subtle) !important;
+  border-bottom: none !important;
+}
+
+.m115-viewer .m115-viewer-thumbs-toggle:hover {
+  background: rgba(24, 24, 26, 0.75) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+.m115-viewer .m115-viewer-thumbs-wrap.is-collapsed .m115-viewer-thumbs-toggle {
+  background: rgba(17, 17, 19, 0.85) !important;
+  border: var(--m115-border-subtle) !important;
+  border-bottom: none !important;
+}
+
+.m115-viewer .m115-viewer-thumb {
+  background: var(--m115-bg-glass-btn) !important;
+  border: 1.5px solid transparent !important;
+}
+
+.m115-viewer .m115-viewer-thumb:hover {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+.m115-viewer .m115-viewer-thumb.is-active {
+  border-color: var(--m115-accent-active) !important;
+}

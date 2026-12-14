@@ -1,0 +1,270 @@
+/**
+ * 新版网盘 · 网格视图「原生优化版」（modern 独占，可从设置面板随时切回）
+ *
+ * 特点：
+ *   1. 100% 复刻 115 原生双色错层扁平文件夹（#FFB500 背板 + #FFCB3C 前片，真圆角）
+ *   2. 竖版/横版文件夹紧贴照片真实比例自适应收缩，整排底边齐平，竖图完整不裁切
+ *   3. 纯图片/视频完整显示不裁切，隐藏底部遮挡操作栏，错开右上角星标与右下角拖动
+ *   4. 解除原生文件名 118px 截断限制，吃满卡片全部可用宽度
+ *      （文本本身由 index.ts 从 `title` 还原切片，这里只负责放开宽度约束）
+ */
+
+/* ===== 一、网格骨架 =====
+ *
+ * 尺寸走 CSS 变量（--m115-grid-min / --m115-grid-h / --m115-grid-thumb），
+ * 由 index.ts 按设置里的「网格尺寸档位」写到 <html> 上，切换档位零 DOM 变更。
+ * 变量缺失时（样式早于脚本注入）用原生档兜底。
+ */
+
+div:has(> .file-grid-item) {
+  grid-template-columns: repeat(auto-fill, minmax(var(--m115-grid-min, 120px), 1fr)) !important;
+  scrollbar-gutter: stable !important;
+}
+
+.file-grid-item > .group {
+  height: var(--m115-grid-h, 184px) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  justify-content: space-between !important;
+}
+
+/* ===== 二、封面区：清除原生上下留白，占满文字区以上空间 ===== */
+
+.file-grid-item > .group > div.flex.justify-center {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* ===== 三、图片 / 视频封面：完整显示不裁切 ===== */
+
+.file-grid-item > .group > div.flex.justify-center:has(img[src*="thumb.115.com"], img[src*="cdnimg.115.com"]):not(:has(div.w-16.h-16)) > div.relative {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center > div.relative > img[src*="thumb.115.com"],
+.file-grid-item > .group > div.flex.justify-center > div.relative > img[src*="cdnimg.115.com"] {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  border-radius: 0 !important;
+}
+
+/* 无封面（普通文件、无封面文件夹）：容器居中，图标维持原比例不拉伸；
+   图标尺寸随档位缩放（原生 64×64 在标准档会显得偏小） */
+.file-grid-item > .group > div.flex.justify-center:not(:has(img[src*="thumb.115.com"], img[src*="cdnimg.115.com"])) > div.relative {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:not(:has(img[src*="thumb.115.com"], img[src*="cdnimg.115.com"])) > div.relative > img {
+  width: var(--m115-grid-icon, 56px) !important;
+  height: var(--m115-grid-icon, 56px) !important;
+  max-width: var(--m115-grid-icon, 56px) !important;
+  max-height: var(--m115-grid-icon, 56px) !important;
+  object-fit: contain !important;
+}
+
+/* ===== 四、带封面的文件夹：原生双色错层 + 真圆角 + 竖版/横版自适应 ===== */
+
+.file-grid-item > .group > div.flex.justify-center:has(div.w-16.h-16):has(div.absolute.bg-white) > div.relative {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 18px 8px 4px !important;
+  box-sizing: border-box !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16 {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  padding: 8px 6px 5px !important;
+  position: relative !important;
+  flex-shrink: 0 !important;
+  background: #ffb500 !important;
+  box-shadow: none !important;
+  border-radius: 4px 5px 5px 5px !important;
+  box-sizing: border-box !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16::before {
+  content: "" !important;
+  position: absolute !important;
+  top: -6px !important;
+  left: 0 !important;
+  width: 44% !important;
+  min-width: 34px !important;
+  height: 8px !important;
+  background: #ffb500 !important;
+  border-radius: 4px 9px 0 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 3px !important;
+  left: 0 !important;
+  right: -3px !important;
+  bottom: -1px !important;
+  background: #ffcb3c !important;
+  border-radius: 5px !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16 > img[src*="/icons/types/folder"] {
+  position: absolute !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16 > div.absolute {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2 !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16 > div.absolute > div.bg-white:not(:last-child) {
+  display: none !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16 > div.absolute > div.bg-white:last-child {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* 未判定方向前先给稳态占位，防止加载前先缩成 53×53 小方块后再暴涨 */
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16:not([data-m115-folder-orient]) > div.absolute > div.bg-white:last-child > img {
+  width: var(--m115-grid-thumb, 112px) !important;
+  height: var(--m115-grid-thumb, 112px) !important;
+}
+
+/* 横图定宽、竖图定高，确保 _100 → _200 升档时尺寸 0 跳动 */
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16 > div.absolute > div.bg-white:last-child > img {
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: var(--m115-grid-thumb, 112px) !important;
+  max-height: var(--m115-grid-thumb, 116px) !important;
+  object-fit: contain !important;
+  border: 2px solid #fff !important;
+  border-radius: 4px !important;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 18%) !important;
+  box-sizing: border-box !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16[data-m115-folder-orient="landscape"] > div.absolute > div.bg-white:last-child > img {
+  width: var(--m115-grid-thumb, 112px) !important;
+  height: auto !important;
+  max-height: var(--m115-grid-thumb, 112px) !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center:has(div.absolute.bg-white) > div.relative > div.w-16.h-16[data-m115-folder-orient="portrait"] > div.absolute > div.bg-white:last-child > img {
+  width: auto !important;
+  height: var(--m115-grid-thumb, 116px) !important;
+  max-width: var(--m115-grid-thumb, 104px) !important;
+  max-height: var(--m115-grid-thumb, 116px) !important;
+}
+
+/* ===== 五、文字区与控件分工 ===== */
+
+.file-grid-item > .group > div.text-center {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 5px 4px 7px !important;
+  flex-shrink: 0 !important;
+}
+
+/* 名字 span 单独占宽（内联的 118px max-width 已放开为 100%）；
+   只命中带 overflow-hidden 的文件名 span，别碰同一行里的备注图标（12px 内联宽）：
+   同一行还可能有备注图标 span，selector 必须带 overflow-hidden 才不误伤 */
+.file-grid-item > .group > div.text-center > div > div[style*="max-width"] > span.overflow-hidden.whitespace-nowrap {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+.file-grid-item > .group > div.text-center > div > div[style*="max-width"] {
+  max-width: 100% !important;
+}
+
+.file-grid-item > .group > div.text-center span.whitespace-nowrap {
+  text-overflow: ellipsis !important;
+}
+
+.file-grid-item > .group > div[class*="group-hover:flex"] {
+  display: none !important;
+}
+
+.file-grid-item > .group > div.absolute.z-20:not(.drag-handle) {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  z-index: 30 !important;
+}
+
+.file-grid-item > .group > div.absolute.z-20:not(.drag-handle) input {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 24%) !important;
+  border-radius: 3px !important;
+}
+
+.file-grid-item > .group > div.drag-handle {
+  top: auto !important;
+  bottom: 8px !important;
+  right: 8px !important;
+  left: auto !important;
+  background: transparent !important;
+  z-index: 30 !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center > div.relative > div.absolute[style*="icon_star_type"] {
+  top: 6px !important;
+  right: 6px !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 25 !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 28%)) !important;
+}

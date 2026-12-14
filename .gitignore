@@ -1,0 +1,59 @@
+# dependencies
+node_modules/
+参考/
+
+# build outputs
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+
+# release artifacts
+release/
+
+# environment
+.env
+.env.*
+!.env.example
+
+# logs and caches
+logs/
+*.log
+.cache/
+tmp/
+temp/
+*.local
+
+# 本地离线备份（旧版代码归档 / git bundle），不进仓库
+backup/
+
+# editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# wxt
+.wxt/
+.DS_Store
+Thumbs.db
+Desktop.ini
+计划.md
+
+# debug/temp files
+.dbg/
+debug-*
+*.ndjson
+patch*.js
+patch*.cjs
+scripts/debug-*.mjs
+.opencode/
+.mimocode/
+.mcp.json
+.agentsroom/handoff-transcript-*.txt
+.agentsroom/handoff-summary-*.md

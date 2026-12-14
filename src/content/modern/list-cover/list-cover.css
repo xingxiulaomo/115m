@@ -1,0 +1,145 @@
+/**
+ * 新版网盘列表 · 封面放大（modern 独占，绝不与 legacy 的抽帧封面共用）
+ *
+ * 实测现状（115 新版 /storage/allfiles，Chrome 156）：
+ *   .file-list-item        行高 66px（pb-1 5px + 内容行 61px）
+ *   内容行内边距            4px / 5px → 内容区 52px，由「文件名两行文字」撑起
+ *   图标栏                  div.flex-shrink-0.w-10（40px 宽）
+ *   封面图                  img.w-8.h-8.object-contain（32×32 方框）
+ *
+ * ===== 核心规则：槽位宽度只由行高决定（2026-10-28 第五次修订） =====
+ *
+ * 槽位固定 **4:3（69.33 × 52）**，图标槽本身是常量；图片在槽内左对齐，
+ * 宽度由 `height + min/max-width` 从原图比例夹出来（竖 39 / 横 69.33，
+ * 与旧版两档吸附的尺寸一致），**不读 naturalWidth、不写行属性** —— 因此：
+ *   - 首帧就是最终布局，刷新不跳；
+ *   - 虚拟列表回收复用行、直接替换 img.src 时也不会跳；
+ *   - 名字的落点恒定（69.33 + 名字区间距），滚动时不会左右移动。
+ *
+ * 为什么放弃「横 4:3 / 竖 3:4 两档吸附」：
+ *   档位要读 naturalWidth 再写属性，而新版 React 虚拟列表会**复用行元素、只换 src**，
+ *   MutationObserver 看不到属性变化，档位属性跟不上新图；再叠加首帧「兜底 → 判定」
+ *   的窗口，滚动时同一行会在 39 与 69.33 之间反复。内容驱动布局在虚拟列表里必然抖。
+ *
+ * 代价：竖图只占槽位左侧 39px，右边约 30px 是空档（图片本身不缩小、不裁切更多）；
+ *       换来的是文件名位置恒定，滚动/刷新时一个字都不会移动。
+ */
+
+/* ===== 图标栏：原生最窄 40，封面上限 4:3 ===== */
+
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 {
+  width: auto !important;
+  min-width: 40px !important;
+  max-width: calc(var(--m115-lc-h, 52px) * 4 / 3) !important;
+  height: var(--m115-lc-h, 52px) !important;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+}
+
+/**
+ * 有封面的行：图标栏固定成 4:3 槽位，图片在槽内居中。
+ * 固定宽度是「不抖」的唯一来源 —— 图片怎么变都不影响这一格。
+ */
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10:has(img[src*="cdnimg.115.com"], img[src*="thumb.115.com"]) {
+  width: calc(var(--m115-lc-h, 52px) * 4 / 3) !important;
+  min-width: calc(var(--m115-lc-h, 52px) * 4 / 3) !important;
+  max-width: calc(var(--m115-lc-h, 52px) * 4 / 3) !important;
+  justify-content: flex-start !important;
+}
+
+/* ===== 视频封面 / 图片文件预览图：尺寸由比例夹出来，不判定 ===== */
+
+/**
+ * 宽度的来法（纯 CSS，不需要 JS 判横竖）：
+ *   height 钉死行高 → width: auto 得到按原图比例的宽度
+ *   → min-width 3/4 行高（竖图下限，与旧版竖档一致）
+ *   → max-width 4/3 行高（横图上限，与旧版横档一致）
+ * 于是竖图 39×52、横图 69.33×52，和之前两档吸附的尺寸**完全一样**，
+ * 但不需要读 naturalWidth、不写行属性，虚拟列表复用也不会错档。
+ *
+ * 槽位宽度恒为 4/3 行高、图片左对齐，所以宽度怎么变都不推动文件名。
+ */
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 > img[src*="cdnimg.115.com"],
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 > img[src*="thumb.115.com"] {
+  display: block !important;
+  width: auto !important;
+  height: 100% !important;
+  min-width: calc(var(--m115-lc-h, 52px) * 3 / 4) !important;
+  max-width: calc(var(--m115-lc-h, 52px) * 4 / 3) !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  border-radius: 5px;
+  background: #f1f5f9;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 16%);
+}
+
+/* ===== 文件夹：黄卡固定在槽内居中，卡内封面同样 contain（仅作用于有封面覆盖层的文件夹容器） ===== */
+
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 div:has(> img[src*="/icons/types/folder"] ~ div.absolute) {
+  --m115-fc-h: var(--m115-lc-h, 52px);
+  --m115-fc-pad: 3px;
+  position: relative;
+  height: var(--m115-fc-h) !important;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+
+/* 官方图标透明化：保留节点与 title，不再参与布局（无封面文件夹未命中此规则，维持原生 32×32） */
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 div:has(> img[src*="/icons/types/folder"] ~ div.absolute) > img:first-child {
+  position: absolute !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+}
+
+/* 覆盖层：压掉官方 inline 的 left/top/translate/68%/55%，改成普通流 */
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 div:has(> img[src*="/icons/types/folder"] ~ div.absolute) > div.absolute {
+  position: static !important;
+  width: auto !important;
+  height: 100% !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+
+/* 官方那两张斜着的白纸片在行内尺寸下纯属噪点 */
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 div:has(> img[src*="/icons/types/folder"] ~ div.absolute) > div.absolute > div:nth-child(-n + 2) {
+  display: none !important;
+}
+
+/**
+ * 卡面：黄底 + 3px 内边。
+ * 卡宽也固定成 (行高 − 6) × 4/3 —— 和图标槽一样，宽度不跟图片比例走。
+ */
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 div:has(> img[src*="/icons/types/folder"] ~ div.absolute) > div.absolute > div:last-child {
+  position: static !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: calc(var(--m115-fc-h) - var(--m115-fc-pad) * 2) !important;
+  padding: var(--m115-fc-pad) !important;
+  box-sizing: content-box !important;
+  border: 0 !important;
+  border-radius: calc(var(--m115-fc-h) * 0.14) !important;
+  overflow: hidden !important;
+  background: linear-gradient(180deg, #f7d27c 0%, #e8b03f 100%) !important;
+  box-shadow: 0 1px 3px rgb(125 88 18 / 26%) !important;
+}
+
+/* 卡内封面：同一套夹取规则（竖 → 3:4，横 → 4:3），卡宽随封面走 */
+.file-list-wrap .file-list-item div.flex-shrink-0.w-10 div:has(> img[src*="/icons/types/folder"] ~ div.absolute) > div.absolute > div:last-child > img {
+  display: block !important;
+  width: auto !important;
+  height: 100% !important;
+  min-width: calc((var(--m115-fc-h) - var(--m115-fc-pad) * 2) * 3 / 4) !important;
+  max-width: calc((var(--m115-fc-h) - var(--m115-fc-pad) * 2) * 4 / 3) !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  border-radius: calc(var(--m115-fc-h) * 0.08) !important;
+}

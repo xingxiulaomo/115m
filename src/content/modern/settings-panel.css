@@ -1,0 +1,503 @@
+/* ====== 新版设置面板 · 侧栏导航（双栏分组列表） ====== */
+
+/* ---- 面板尺寸与标题栏控件 ---- */
+
+.m115-settings-panel.m115-modern-scope {
+  width: 720px;
+  max-height: calc(100vh - 48px);
+}
+
+.m115-settings-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.m115-settings-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--m-radius-sm);
+  background: transparent;
+  color: var(--m-text-3);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.m115-settings-close-btn svg {
+  display: block;
+}
+
+.m115-settings-close-btn:hover {
+  background: var(--m-surface-3);
+  border-color: var(--m-border);
+  color: var(--m-text);
+}
+
+.m115-settings-close-btn:active {
+  background: var(--m-border);
+}
+
+.m115-settings-close-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+/* 内容区可滚动，避免启用项变多后面板长到屏幕外 */
+.m115-modern-scope .m115-settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.m115-settings-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---- 工具条 ---- */
+
+.m115-pane-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.m115-pane-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.m115-pane-title {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--m-text);
+  letter-spacing: -0.1px;
+}
+
+.m115-pane-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--m-text-3);
+}
+
+.m115-pane-reset {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+  color: var(--m-text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.m115-pane-reset:hover {
+  background: var(--m-surface-3);
+  border-color: var(--m-border-strong);
+  color: var(--m-text);
+}
+
+.m115-pane-reset:active {
+  background: var(--m-border);
+}
+
+.m115-pane-reset:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+/* ---- 双栏 ---- */
+
+.m115-pane-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+/* 满额提示 */
+.m115-pane-notice {
+  padding: 5px 9px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface-2);
+  color: var(--m-text-2);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* 未启用为空时左栏独占整行 */
+.m115-pane-columns.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.m115-pane-col {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--m-border);
+  border-radius: 10px;
+  background: var(--m-surface);
+  overflow: hidden;
+}
+
+.m115-pane-col.is-empty {
+  display: none;
+}
+
+.m115-pane-col-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--m-surface-2);
+  border-bottom: 1px solid var(--m-border);
+}
+
+.m115-pane-col-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--m-text-2);
+  letter-spacing: 0.04em;
+}
+
+.m115-pane-col-count {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--m-text-3);
+  background: var(--m-surface-3);
+  border-radius: var(--m-radius-full);
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 行 ---- */
+
+.m115-pane-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.m115-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-top: 1px solid var(--m-surface-3);
+  transition: background-color 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+
+.m115-nav-row:first-child {
+  border-top: 0;
+}
+
+.m115-nav-row:hover {
+  background: var(--m-surface-2);
+}
+
+.m115-nav-row.is-pinned {
+  background: var(--m-surface-2);
+}
+
+.m115-nav-row.is-disabled {
+  cursor: pointer;
+}
+
+.m115-nav-row.is-disabled .m115-settings-nav-icon,
+.m115-nav-row.is-disabled .m115-nav-title {
+  opacity: 0.5;
+}
+
+.m115-nav-row.is-dragging {
+  opacity: 0.4;
+}
+
+.m115-nav-row.is-drag-over {
+  box-shadow: inset 0 2px 0 0 var(--m-accent);
+}
+
+/* 已达上限：未启用行整体锁定 */
+.m115-nav-row.is-locked {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.m115-nav-row.is-locked:hover {
+  background: transparent;
+}
+
+.m115-nav-row.is-locked .m115-toggle-slider {
+  opacity: 0.5;
+}
+
+/* 把手 / 序号 / 图标 / 标题 */
+
+.m115-nav-handle {
+  flex: 0 0 auto;
+  width: 12px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--m-text-3);
+  cursor: grab;
+  user-select: none;
+}
+
+.m115-nav-handle:active {
+  cursor: grabbing;
+}
+
+.m115-nav-handle.is-locked {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.m115-nav-num {
+  flex: 0 0 auto;
+  width: 12px;
+  text-align: right;
+  font-size: 10px;
+  color: var(--m-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.m115-nav-row .m115-settings-nav-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.m115-nav-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--m-text);
+}
+
+.m115-nav-row .m115-toggle-switch {
+  flex: 0 0 auto;
+  transform: scale(0.86);
+  transform-origin: right center;
+  margin-right: -3px;
+}
+
+/* ====== 新版设置面板 · 列表封面区块 ====== */
+
+.m115-pane-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--m-border, #e5e7eb);
+}
+
+/* 独立标签页的首个区块：顶部没有邻居，分隔线多余 */
+.m115-settings-pane > .m115-pane-section:first-child {
+  margin-top: 0;
+  padding-top: 4px;
+  border-top: none;
+}
+
+.m115-pane-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.m115-pane-section-head .m115-pane-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m115-lc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--m-surface-2, #f8fafc);
+}
+
+.m115-lc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.m115-lc-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--m-text);
+}
+
+.m115-lc-note {
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+/* 分段选择器（网格尺寸档位）：胶囊底 + 选中白块，与开关行同一节奏 */
+.m115-size-seg {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--m-border, #e5e7eb);
+}
+
+.m115-size-seg-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--m-text-2, #5a6068);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.m115-size-seg-btn:hover {
+  color: var(--m-text);
+}
+
+.m115-size-seg-btn.is-active {
+  background: #fff;
+  color: var(--m-text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+}
+
+/* ====== 设置面板 · 标签页 ====== */
+
+/*
+ * 「侧栏导航」（拖拽排序）与「功能开关」（行为开关）是两类东西，分标签页放。
+ * 内容区给最小高度，切标签时面板不会跳尺寸。
+ */
+.m115-settings-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.m115-settings-tabs {
+  display: flex;
+  gap: 18px;
+  flex: 0 0 auto;
+}
+
+.m115-settings-tab {
+  position: relative;
+  padding: 2px 0 8px;
+  font-size: 13px;
+  color: var(--m-text-3);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.m115-settings-tab:hover {
+  color: var(--m-text-2);
+}
+
+.m115-settings-tab.is-active {
+  color: var(--m-text);
+  font-weight: 600;
+}
+
+.m115-settings-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--m-accent);
+}
+
+.m115-settings-tabbody {
+  min-height: 320px;
+}
+
+/* ---- 悬浮菜单快捷按钮：芯片多选 ---- */
+
+.m115-chip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--m-surface-2);
+}
+
+.m115-chip-label {
+  flex: none;
+  padding-top: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--m-text);
+}
+
+.m115-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.m115-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--m-border);
+  background: var(--m-surface);
+  font-size: 12px;
+  color: var(--m-text-2);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.m115-chip:hover {
+  border-color: var(--m-border-strong);
+  color: var(--m-text);
+}
+
+.m115-chip[aria-pressed='true'] {
+  border-color: var(--m-accent);
+  background: var(--m-accent-soft);
+  color: var(--m-accent);
+  font-weight: 500;
+}
