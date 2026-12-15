@@ -32,7 +32,7 @@ export function initModern(doc: Document = document) {
   initModernListCover(doc)
   // 2.5 网格视图封面放大：卡片 168×224 + 封面铺满 + 缩略图 `_100` 升 `_200`
   initModernGridCover(doc)
-  // 2.6 网格视图单击打开：点卡片 = 打开（代理 115 原生双击），选中只留给左上角勾选框
+  // 2.6 网格视图单击打开：点封面或文件名 = 打开（代理 115 原生双击），其余位置保持原生语义
   initModernGridOpen(doc)
   // 3. 列表行两个入口共用一份 fid→pickCode 映射：切目录只取一次数
   const loadFidMap = createFidMapLoader(doc)

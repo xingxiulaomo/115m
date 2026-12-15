@@ -14,9 +14,18 @@ function mountCard(fileId = 'f1'): { item: HTMLElement, group: HTMLElement } {
         <div class="group">
           <div class="absolute z-20"><input type="checkbox"></div>
           <div class="drag-handle"><span class="handle">拖</span></div>
-          <div class="thumb"><img alt="封面"></div>
+          <div class="flex justify-center">
+            <div class="thumb"><img alt="封面"></div>
+            <div style="background:url(icon_star_type.svg)"><svg></svg></div>
+          </div>
+          <div class="text-center">
+            <div><div style="max-width: 118px">
+              <span class="note" title="查看备注" style="width:12px;height:12px;background-image:url(icon_remarks.svg)"></span>
+              <span class="name overflow-hidden whitespace-nowrap" title="文件"><span>文件</span></span>
+            </div></div>
+            <div class="text-xs">12-01</div>
+          </div>
           <div class="group-hover:flex hidden"><button data-menu-action="download">下载</button></div>
-          <div style="background:url(icon_star_type.svg)"><svg></svg></div>
         </div>
       </div>
     </div>`
@@ -110,6 +119,40 @@ describe('modern grid-open：单击卡片直接打开', () => {
     expect(dblclick).toHaveBeenCalledTimes(1)
   })
 
+  it('点文件名（含内层文本 span）：同样代理打开', () => {
+    const { item, group } = mountCard()
+    const dblclick = watchDblclick(group)
+    dispose = initModernGridOpen(document)
+
+    const inner = item.querySelector('.name > span') as HTMLElement
+    expect(click(inner)).toBe(false)
+    expect(dblclick).toHaveBeenCalledTimes(1)
+  })
+
+  it('点备注图标：原样放行给 115，不代理打开', () => {
+    const { item, group } = mountCard()
+    const dblclick = watchDblclick(group)
+    const bubbled = vi.fn()
+    item.parentElement?.addEventListener('click', bubbled)
+    dispose = initModernGridOpen(document)
+
+    const note = item.querySelector('.note') as HTMLElement
+    expect(click(note)).toBe(true)
+    expect(bubbled).toHaveBeenCalledTimes(1)
+    expect(dblclick).not.toHaveBeenCalled()
+  })
+
+  it('日期 / 文字区 / 卡片留白等非热区：原样放行，不代理打开', () => {
+    const { item, group } = mountCard()
+    const dblclick = watchDblclick(group)
+    dispose = initModernGridOpen(document)
+
+    expect(click(item.querySelector('.text-xs') as HTMLElement)).toBe(true)
+    expect(click(item.querySelector('.text-center') as HTMLElement)).toBe(true)
+    expect(click(item.querySelector('.group') as HTMLElement)).toBe(true)
+    expect(dblclick).not.toHaveBeenCalled()
+  })
+
   it('勾选框 / input / 拖拽手柄 / 悬停操作栏 / 星标：一律放行，不代理', () => {
     const { item, group } = mountCard()
     const dblclick = watchDblclick(group)
@@ -168,8 +211,8 @@ describe('modern grid-open：单击卡片直接打开', () => {
   it('不同卡片各自打开（去重按 data-file-id 区分）', () => {
     document.body.innerHTML = `
       <div class="file-grid">
-        <div class="file-grid-item" data-file-id="a"><div class="group"><div class="thumb"></div></div></div>
-        <div class="file-grid-item" data-file-id="b"><div class="group"><div class="thumb"></div></div></div>
+        <div class="file-grid-item" data-file-id="a"><div class="group"><div class="flex justify-center"><div class="thumb"></div></div></div></div>
+        <div class="file-grid-item" data-file-id="b"><div class="group"><div class="flex justify-center"><div class="thumb"></div></div></div></div>
       </div>`
     const spies = Array.from(document.querySelectorAll('.group'))
       .map(group => watchDblclick(group as HTMLElement))
@@ -266,8 +309,8 @@ describe('modern grid-open：单击卡片直接打开', () => {
   it('无关卡片的 dblclick 放行', () => {
     document.body.innerHTML = `
       <div class="file-grid">
-        <div class="file-grid-item" data-file-id="a"><div class="group"><div class="thumb"></div></div></div>
-        <div class="file-grid-item" data-file-id="b"><div class="group"><div class="thumb"></div></div></div>
+        <div class="file-grid-item" data-file-id="a"><div class="group"><div class="flex justify-center"><div class="thumb"></div></div></div></div>
+        <div class="file-grid-item" data-file-id="b"><div class="group"><div class="flex justify-center"><div class="thumb"></div></div></div></div>
       </div>`
     const reached = watchNativeDblclick(document.querySelector('.file-grid') as HTMLElement)
     dispose = initModernGridOpen(document)

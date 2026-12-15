@@ -2,8 +2,9 @@
  * 新版网盘 · 网格视图「单击打开」
  *
  * 115 原生网格里单击 = 选中（视频 / 文件夹），只有双击才打开。本驱动把语义改成：
- *   点卡片 = 打开（文件夹进入 / 图片开预览 / 视频走 115 播放器），
- *   选中只留给左上角那一小块勾选框（外加 Ctrl / Shift 点击的原生多选）。
+ *   点封面或文件名 = 打开（文件夹进入 / 图片开预览 / 视频走 115 播放器），
+ *   其余区域保持原生语义：勾选框、星标、备注图标等小按钮各司其职，
+ *   日期 / 留白等非热区交回 115 原生选中（外加 Ctrl / Shift 点击的原生多选）。
  *
  * 一、为什么代理 dblclick，而不是自己实现打开
  *   打开逻辑全部挂在 115 自己的 React `onDoubleClick` 上（卡片内层 `div.group`，
@@ -42,8 +43,15 @@
  *     - `div.drag-handle`：拖拽手柄（拖到文件夹 / 面包屑）
  *     - `div[class*="group-hover:flex"]`：悬停才出现的操作栏（下载 / 更多…）
  *     - 带内联 `icon_star_type` 的元素：星标图标（点它是切星标，不是选中）
+ *     - 带内联 `icon_remarks` / `title="查看备注"` 的 span：备注图标（点它是看备注）
  *   勾了文件之后（`.file-grid-item input[type="checkbox"]:checked` 存在）说明用户正在多选，
  *   此时整卡都交回 115 原生「点哪选哪」，不然「勾了 A 再点 B」会直接进 B。
+ *
+ * 五、只认封面与文件名两个热区
+ *   早期实现是「除放行清单外，整张卡任意位置都打开」，115 新增的备注小图标不在清单里，
+ *   点击被误当成打开。现在改成白名单：只有封面区（`.group > div.flex.justify-center`）
+ *   和文件名（`.group > .text-center span.overflow-hidden.whitespace-nowrap`）触发打开，
+ *   其它位置一律不拦截。放行清单继续保留，负责封面区内部的星标、解压按钮等。
  */
 import { getModernSettings, subscribeModernSettings } from '../settings'
 
@@ -82,8 +90,23 @@ export const GRID_OPEN_PASS_SELECTOR = [
   'div.absolute.z-20:not(.drag-handle)',
   '[class*="group-hover:"]',
   '[style*="icon_star_type"]',
+  '[title="查看备注"]',
+  '[style*="icon_remarks"]',
   '.m115-grid-unarchive',
   GRID_OPEN_MENU_SELECTOR,
+].join(', ')
+
+/**
+ * 单击打开白名单：只认封面区与文件名两个热区
+ *
+ * 封面区是 `.group` 下包住缩略图/文件夹图标的那层 `div.flex.justify-center`；
+ * 文件名是文字区里带 `overflow-hidden` 的标题 span，同一行里的备注图标没有这个类，
+ * 不会被误命中。用白名单而不是把所有小图标逐个塞进放行清单，115 以后再加新图标
+ * 也不会再次被「单击打开」抢走点击。
+ */
+export const GRID_OPEN_HOTZONE_SELECTOR = [
+  '.group > div.flex.justify-center',
+  '.group > .text-center span.overflow-hidden.whitespace-nowrap',
 ].join(', ')
 
 const GRID_ITEM_SELECTOR = '.file-grid-item'
@@ -132,6 +155,15 @@ function isPassTarget(target: Element | null, item: Element, group: Element | nu
   return item.contains(hit)
 }
 
+/** 这次点击是否落在「封面」或「文件名」热区内（只认这两个位置，其它位置不拦截） */
+function isHotTarget(target: Element | null, item: Element, group: Element | null): boolean {
+  if (!target) return false
+
+  const hit = target.closest(GRID_OPEN_HOTZONE_SELECTOR)
+  if (!hit || hit === item || hit === group) return false
+  return item.contains(hit)
+}
+
 /**
  * 启动新版网格「单击打开」
  *
@@ -160,6 +192,8 @@ export function initModernGridOpen(doc: Document = document): () => void {
 
     const group = item.querySelector<HTMLElement>(':scope > .group')
     if (isPassTarget(target, item, group)) return
+    // 只认封面与文件名两个热区：备注图标、日期、留白等一律原样交给 115
+    if (!isHotTarget(target, item, group)) return
 
     // 多选进行中：整卡放行，保持 115 原生「点哪选哪」
     if (doc.querySelector(GRID_CHECKED_SELECTOR)) return
