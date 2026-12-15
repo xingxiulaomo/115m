@@ -13,6 +13,7 @@ import {
   parseGridWatchProgress,
 } from './duration'
 import type { FidItemMeta, FidMapLoader } from '../list-fid-map'
+import { resetDurationCache, rememberDurationMeta } from './duration-cache'
 
 function mountCard(fileId = 'v1', row2Html = '<div class="row2">21:04</div>'): HTMLElement {
   document.body.innerHTML = `
@@ -56,10 +57,12 @@ function makeLoader(
 }
 
 beforeEach(() => {
+  resetDurationCache()
   document.body.innerHTML = ''
 })
 
 afterEach(() => {
+  resetDurationCache()
   document.body.innerHTML = ''
   window.history.replaceState({}, '', '/')
 })
@@ -127,6 +130,13 @@ describe('decorateGridDuration', () => {
     decorateGridDuration(plainCard, makeMeta([['v2', 65]]))
     expect(plainCard.querySelector(`.${GRID_DURATION_CLASS}`)?.textContent).toBe('01:05')
     expect(plainCard.querySelector(`.${GRID_PROGRESS_CLASS}`)).toBeNull()
+  })
+
+  it('目录元数据未返回时优先使用持久缓存同步渲染时长（刷新后首屏秒出）', () => {
+    rememberDurationMeta(makeMeta([['v1', 504]]))
+    const card = mountCard('v1')
+    expect(decorateGridDuration(card, null)).toBe(true)
+    expect(card.querySelector(`.${GRID_DURATION_CLASS}`)?.textContent).toBe('08:24')
   })
 
   it('虚拟列表复用换文件：同一节点只更新时长与进度，不叠加角标', () => {

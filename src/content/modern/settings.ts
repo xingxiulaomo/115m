@@ -63,6 +63,12 @@ export interface ModernSettings {
    */
   gridCardSize: GridCardSize
   /**
+   * 大图档位使用高清封面：_100/_200 升到 _800（≈168KB/张，约 12 倍）
+   *
+   * 实测 115 只支持 100/200/800/0 四档，没有 _400；该开关仅在大图档生效，默认关闭
+   */
+  gridCoverHd: boolean
+  /**
    * 网格视图单击卡片直接打开（文件夹进入 / 图片预览 / 视频播放），
    * 左上角勾选框与 Ctrl / Shift 点击仍然是选中
    * 关闭后恢复 115 原生语义：单击 = 选中，双击 = 打开
@@ -116,6 +122,7 @@ export const DEFAULT_MODERN_SETTINGS: ModernSettings = {
   listCover: true,
   gridCover: true,
   gridCardSize: 'native',
+  gridCoverHd: false,
   gridClickOpen: true,
   gridVideoBadge: true,
   gridBadgeOnSecondLine: true,
@@ -212,6 +219,7 @@ const modernStore = createSettingsStore<ModernSettings>({
     gridCardSize: GRID_CARD_SIZE_IDS.includes(raw?.gridCardSize as GridCardSize)
       ? raw?.gridCardSize as GridCardSize
       : defaults.gridCardSize,
+    gridCoverHd: typeof raw?.gridCoverHd === 'boolean' ? raw.gridCoverHd : defaults.gridCoverHd,
     gridClickOpen: typeof raw?.gridClickOpen === 'boolean' ? raw.gridClickOpen : defaults.gridClickOpen,
     gridVideoBadge: typeof raw?.gridVideoBadge === 'boolean' ? raw.gridVideoBadge : defaults.gridVideoBadge,
     gridBadgeOnSecondLine: typeof raw?.gridBadgeOnSecondLine === 'boolean'

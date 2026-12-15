@@ -16,6 +16,7 @@
  */
 import { subscribeModernDom } from '../dom-observer-bus'
 import { readPlaylistCid, type FidItemMeta, type FidMapLoader } from '../list-fid-map'
+import { peekCachedDuration, rememberDurationMeta } from './duration-cache'
 
 export const GRID_BADGES_CLASS = 'm115-grid-badges'
 export const GRID_DURATION_ATTR = 'data-m115-grid-duration'
@@ -108,7 +109,9 @@ export function decorateGridDuration(
   const cover = card.querySelector<HTMLElement>(COVER_SELECTOR)
   let wrapper = cover?.querySelector<HTMLElement>(`:scope > .${GRID_BADGES_CLASS}`) ?? null
   const fid = card.getAttribute('data-file-id') || ''
-  const durationText = formatGridDuration(meta?.get(fid)?.duration ?? 0)
+  // 目录接口已返回就用最新值；尚未返回时先用持久缓存，刷新后首屏也能秒出时长
+  const durationSeconds = meta?.get(fid)?.duration ?? peekCachedDuration(fid)
+  const durationText = formatGridDuration(durationSeconds)
   const progressText = readCardWatchProgress(card)
 
   if (!cover || (!durationText && !progressText)) {
@@ -148,6 +151,8 @@ export function decorateGridDurations(
   doc: Document,
   meta: Map<string, FidItemMeta> | null | undefined,
 ): number {
+  // 接口结果顺手写入持久缓存，下次刷新 / 返回目录可同步预渲染
+  if (meta) rememberDurationMeta(meta)
   let changed = 0
   for (const card of doc.querySelectorAll<HTMLElement>(CARD_SELECTOR)) {
     if (decorateGridDuration(card, meta, doc)) changed += 1

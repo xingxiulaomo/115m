@@ -12,6 +12,7 @@ import {
   UPGRADE_TARGET_ATTR,
   flushThumbMemo,
   getThumbMemo,
+  gridCoverVariant,
   initModernGridCover,
   rememberThumbUrl,
   resetThumbMemo,
@@ -30,6 +31,7 @@ import { GRID_PROGRESS_ATTR } from './duration'
 
 const THUMB_100 = 'https://thumb.115.com/thumb/AA/BB_100?s=1&t=2'
 const THUMB_200 = 'https://thumb.115.com/thumb/AA/BB_200?s=1&t=2'
+const THUMB_800 = 'https://thumb.115.com/thumb/AA/BB_800?s=1&t=2'
 
 /** 同一张图，另一次渲染的新签名（`s` 变 = URL 变 = 缓存键变） */
 const FRESH_100 = 'https://thumb.115.com/thumb/AA/BB_100?s=new&t=4102444800'
@@ -222,6 +224,28 @@ describe('upgradeGridThumb 单张升档', () => {
   it('没有 src 的占位图不会报错', () => {
     const img = document.createElement('img')
     expect(upgradeGridThumb(img)).toBe(false)
+  })
+
+  it('高清档：_100 / _200 可升到 _800，加载成功后写入 v800 记忆', async () => {
+    const img = buildGrid({ thumb: THUMB_100 })
+    expect(upgradeGridThumb(img, '800')).toBe(true)
+    await flushMicrotasks()
+    expect(img.getAttribute('src')).toBe(THUMB_800)
+    expect(getThumbMemo(THUMB_100, '800')).toBe(THUMB_800)
+
+    // 已经在显示的 _200 也能再升到 _800（大图档切换高清时无需刷新）
+    const mid = document.createElement('img')
+    mid.setAttribute('src', 'https://thumb.115.com/thumb/CC/DD_200?s=1&t=2')
+    document.body.appendChild(mid)
+    expect(upgradeGridThumb(mid, '800')).toBe(true)
+    await flushMicrotasks()
+    expect(mid.getAttribute('src')).toBe('https://thumb.115.com/thumb/CC/DD_800?s=1&t=2')
+  })
+
+  it('目标档位只在「大图」+ 高清开关同时开启时选 _800', () => {
+    expect(gridCoverVariant({ gridCardSize: 'native', gridCoverHd: true })).toBe('200')
+    expect(gridCoverVariant({ gridCardSize: 'large', gridCoverHd: false })).toBe('200')
+    expect(gridCoverVariant({ gridCardSize: 'large', gridCoverHd: true })).toBe('800')
   })
 })
 

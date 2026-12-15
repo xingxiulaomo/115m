@@ -4,7 +4,7 @@
  * 职责边界（与 list-cover 同样刻意做窄）：
  *   1. 注入 grid-cover.css（纯 CSS 放大与原生双色真圆角文件夹，不逐张改 DOM 结构）
  *   2. 把网格里的 `_100` 缩略图升级到 `_200`（≈14KB，CDN 同一份签名），放大后不糊；
- *      换档前先脱离 DOM 预载解码再一次性换 src，避免换档空窗
+ *      换档前先脱离 DOM 预载解码再一次性换 src，避免换档空窗；大图档可选升到 `_800`（≈168KB）
  *   3. 记住「同一张图上一次真正加载成功过的 URL」，前进/后退时直接用旧 URL 换 src——
  *      115 每次 SPA 重渲染都会换签名参数 `s=`，URL 变即缓存键变，必然 cache miss，
  *      每张图都要走 200~450ms 真实网络往返（实测导航后前 600ms 内网格全空）。
@@ -77,12 +77,11 @@ export function clearGridCardSize(doc: Document = document): void {
 /** 网格卡片里的缩略图：只认 115 缩略图服务（cdnimg 是视频封面，另有自己的档位体系） */
 export const GRID_COVER_THUMB_SELECTOR = '.file-grid-item img[src*="thumb.115.com"]'
 
-const THUMB_VARIANT_100 = /_100(?=[?.]|$)/
 /** 最后一个档位后缀：文件名里可能自带 `IMG_2024`，只认最后一段 */
 const THUMB_VARIANT_SUFFIX = /_(\d+)(?=[?.]|$)/g
 const boundOrientImgs = new WeakSet<HTMLImageElement>()
 
-/** 已发起 `_200` 预载升档的目标标记：既做幂等去重，也在节点复用换图后自动失效重探 */
+/** 已发起预载升档（`_200` / `_800`）的目标标记：既做幂等去重，也在节点复用换图后自动失效重探 */
 export const UPGRADE_TARGET_ATTR = 'data-m115-upgrade-target'
 
 /**
@@ -119,16 +118,17 @@ export function syncFolderOrient(img: HTMLImageElement): void {
  * 一、URL 记忆表
  *
  * 稳定键 = 缩略图 URL 去掉 query（`s` 签名 / `t` 过期时间，每次都变）与档位后缀后的部分。
- * 同一个键分别记 `_100` 与 `_200` 两个档位的最新「已加载成功」URL：
+ * 同一个键分别记 `_100` / `_200` / `_800` 各档位的最新「已加载成功」URL：
  * 115 每次重渲染都换签名，缓存键随之失效，唯有换回旧 URL 才能一帧出图。
  * 签名过期（`t`）或请求被拒时旧 URL 会画破图，所以命中前判过期、失败后删条目。
  * ================================================================== */
 
-export type ThumbMemoSize = '100' | '200'
+export type ThumbMemoSize = '100' | '200' | '800'
 
 interface ThumbMemoEntry {
   v100?: string
   v200?: string
+  v800?: string
 }
 
 /**
@@ -192,11 +192,12 @@ function markThumbMemoDirty(): void {
  */
 function normalizeMemoEntry(value: unknown, now: number): ThumbMemoEntry | null {
   if (!value || typeof value !== 'object') return null
-  const { v100, v200 } = value as ThumbMemoEntry
+  const { v100, v200, v800 } = value as ThumbMemoEntry
   const entry: ThumbMemoEntry = {}
   if (typeof v100 === 'string' && v100 && !thumbUrlExpired(v100, now)) entry.v100 = v100
   if (typeof v200 === 'string' && v200 && !thumbUrlExpired(v200, now)) entry.v200 = v200
-  return entry.v100 || entry.v200 ? entry : null
+  if (typeof v800 === 'string' && v800 && !thumbUrlExpired(v800, now)) entry.v800 = v800
+  return entry.v100 || entry.v200 || entry.v800 ? entry : null
 }
 
 /** 把存储里的 `[键, 条目]` 数组解析成表；坏数据（历史格式 / 写入被截断）静默丢弃 */
@@ -349,7 +350,7 @@ export function getThumbMemo(url: string, size: ThumbMemoSize): string | null {
   const key = thumbMemoKey(url)
   if (!key) return null
   const entry = thumbMemo.get(key)
-  const hit = (size === '100' ? entry?.v100 : entry?.v200) ?? null
+  const hit = (size === '100' ? entry?.v100 : size === '200' ? entry?.v200 : entry?.v800) ?? null
   if (!hit) return null
   if (thumbUrlExpired(hit)) {
     forgetThumbMemoKey(key)
@@ -374,11 +375,12 @@ export function forgetThumbUrl(url: string): boolean {
 export function rememberThumbUrl(url: string): string | null {
   const key = thumbMemoKey(url)
   const size = thumbVariantOf(url)
-  if (!key || (size !== '100' && size !== '200')) return null
+  if (!key || (size !== '100' && size !== '200' && size !== '800')) return null
   if (thumbUrlExpired(url)) return null
   const entry = thumbMemo.get(key) ?? {}
   if (size === '100') entry.v100 = url
-  else entry.v200 = url
+  else if (size === '200') entry.v200 = url
+  else entry.v800 = url
   thumbMemo.set(key, entry)
   trimThumbMemo()
   // 只置脏、不立刻写：一屏卡片会在同一窗口里连续入表几十次
@@ -507,16 +509,37 @@ function applyMemoSrc(img: HTMLImageElement, memoUrl: string, freshUrl: string):
  * 升档的探测 URL 仍从**当前列表给的 src** 拼：它带的是有效签名，
  * 记忆里那份签名可能已过期，拿去拼 `_200` 只会白等一次失败响应。
  */
-export function upgradeGridThumb(img: HTMLImageElement): boolean {
+export type GridCoverVariant = '200' | '800'
+
+/**
+ * 网格封面目标档位：只有「大图」档 + 用户开启高清封面时升到 `_800`，其余保持 `_200`
+ *
+ * 实测 115 缩略图服务只认 `_100` / `_200` / `_800` / `_0`，不存在 `_400`；
+ * `_800` 体积约 168KB（是 `_200` 14KB 的 12 倍），因此默认关闭、按需开启。
+ */
+export function gridCoverVariant(
+  settings: { gridCardSize: GridCardSize, gridCoverHd: boolean },
+): GridCoverVariant {
+  return settings.gridCoverHd && settings.gridCardSize === 'large' ? '800' : '200'
+}
+
+export function upgradeGridThumb(img: HTMLImageElement, variant: GridCoverVariant = '200'): boolean {
   const src = img.getAttribute('src') || ''
-  if (!src || !THUMB_VARIANT_100.test(src)) return false
+  const sourceVariant = thumbVariantOf(src)
+  if (!src || !sourceVariant) return false
+  // 默认档只把 115 原生给的 _100 升到 _200，绝不动已经是 _800/_0 的图；
+  // 高清档允许把已在显示的 _200 再升到 _800，但同样不做降级（关开关后已有 800 保留）
+  const canUpgrade = variant === '800'
+    ? sourceVariant === '100' || sourceVariant === '200'
+    : sourceVariant === '100'
+  if (!canUpgrade) return false
 
   bindMemoRecorder(img)
   bindMemoFallback(img)
 
-  const remembered200 = getThumbMemo(src, '200')
-  if (remembered200 && remembered200 !== src) {
-    applyMemoSrc(img, remembered200, src)
+  const rememberedTarget = getThumbMemo(src, variant)
+  if (rememberedTarget && rememberedTarget !== src) {
+    applyMemoSrc(img, rememberedTarget, src)
     return true
   }
 
@@ -527,7 +550,7 @@ export function upgradeGridThumb(img: HTMLImageElement): boolean {
     changed = true
   }
 
-  const next = withImageVariant(src, '200')
+  const next = withImageVariant(src, variant)
   if (!next || next === src) return changed
   if (img.getAttribute(UPGRADE_TARGET_ATTR) === next) return changed
   img.setAttribute(UPGRADE_TARGET_ATTR, next)
@@ -561,11 +584,11 @@ export function upgradeGridThumb(img: HTMLImageElement): boolean {
 }
 
 /** 批量升档并同步文件夹横竖版（先同步已有尺寸再升档，避免换 src 时先胖后瘦闪变） */
-export function upgradeGridThumbs(root: ParentNode = document): number {
+export function upgradeGridThumbs(root: ParentNode = document, variant: GridCoverVariant = '200'): number {
   let changed = 0
   for (const img of root.querySelectorAll<HTMLImageElement>(GRID_COVER_THUMB_SELECTOR)) {
     syncFolderOrient(img)
-    if (upgradeGridThumb(img)) changed += 1
+    if (upgradeGridThumb(img, variant)) changed += 1
   }
   return changed
 }
@@ -636,6 +659,7 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
   let domSub: ModernDomSubscription | null = null
   let stopDurations: (() => void) | null = null
   let durationRunning = false
+  let activeVariant: GridCoverVariant = '200'
   let onResize: (() => void) | null = null
 
   /** 独立开关「标签/备注小标识移到第二行」：写根属性控制整套 CSS，并同步/清除避让标记 */
@@ -669,14 +693,15 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
       ;(doc.head ?? doc.documentElement)?.appendChild(styleEl)
     }
 
-    upgradeGridThumbs(doc)
+    const settings = getModernSettings()
+    activeVariant = gridCoverVariant(settings)
+    upgradeGridThumbs(doc, activeVariant)
     restoreGridFileNames(doc)
     // 档位变量必须在样式注入后立刻落地：样式里的 minmax(var(...)) 等着它才生效
-    const settings = getModernSettings()
     applyGridCardSize(settings.gridCardSize, doc)
     applyBadgeRow(settings.gridBadgeOnSecondLine)
     domSub = subscribeModernDom(doc, () => {
-      upgradeGridThumbs(doc)
+      upgradeGridThumbs(doc, activeVariant)
       restoreGridFileNames(doc)
       syncGridRow2Fit(doc)
     })
@@ -725,6 +750,10 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
     if (running) {
       // 只换档位：样式与观察者都不动，纯 CSS 变量更新
       applyGridCardSize(settings.gridCardSize, doc)
+      const nextVariant = gridCoverVariant(settings)
+      const variantChanged = nextVariant !== activeVariant
+      activeVariant = nextVariant
+      if (variantChanged) upgradeGridThumbs(doc, activeVariant)
       applyBadgeRow(settings.gridBadgeOnSecondLine)
       applyDurations(settings.gridVideoBadge)
     }

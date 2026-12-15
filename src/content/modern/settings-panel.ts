@@ -607,6 +607,12 @@ function renderGridCoverSection(doc: Document): HTMLElement {
     next => updateModernSettings({ gridCover: next }),
   ))
   section.appendChild(createRow(
+    '大图档使用高清封面',
+    '仅「大图」尺寸档生效；_800 体积约为默认的 12 倍',
+    getModernSettings().gridCoverHd,
+    next => updateModernSettings({ gridCoverHd: next }),
+  ))
+  section.appendChild(createRow(
     '单击卡片直接打开',
     '勾选框与 Ctrl / Shift 点击仍是选中',
     getModernSettings().gridClickOpen,

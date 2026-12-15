@@ -98,13 +98,16 @@ describe('modern settings 版本隔离', () => {
     const { getModernSettings, updateModernSettings, MODERN_SETTINGS_KEY } = await import('./settings')
     expect(getModernSettings().gridVideoBadge).toBe(true)
     expect(getModernSettings().gridBadgeOnSecondLine).toBe(true)
+    expect(getModernSettings().gridCoverHd).toBe(false)
 
-    updateModernSettings({ gridVideoBadge: false, gridBadgeOnSecondLine: false })
+    updateModernSettings({ gridVideoBadge: false, gridBadgeOnSecondLine: false, gridCoverHd: true })
     expect(getModernSettings().gridVideoBadge).toBe(false)
     expect(getModernSettings().gridBadgeOnSecondLine).toBe(false)
+    expect(getModernSettings().gridCoverHd).toBe(true)
     expect(JSON.parse(store[MODERN_SETTINGS_KEY]!)).toMatchObject({
       gridVideoBadge: false,
       gridBadgeOnSecondLine: false,
+      gridCoverHd: true,
     })
   })
 
