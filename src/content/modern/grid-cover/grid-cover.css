@@ -209,20 +209,49 @@ div:has(> .file-grid-item) {
 
 /* ===== 五、文字区与控件分工 ===== */
 
+/* 文字区改成可换行的横向 flex，文件名独占第一行，第二行放原生信息与快捷小标识：
+   - 115 原生把标签色点 / 备注图标和文件名塞在同一行，有标识时名字可用宽度被挤窄；
+   - 现在只拆掉中间两层包裹盒（display: contents，不改 DOM 归属、不碰 React 节点），
+     让那些小标识溢出到第二行，与原生的大小 / 时间 / 播放进度排在一起；
+   - order 把文件名固定在第一行（flex-basis: 100%），第二行按 DOM 顺序排列：
+     标签色点、备注图标、然后是原生大小/时间；
+   - row-gap 4px 等价于原来 .mb-1 的下边距，卡片高度不变。 */
 .file-grid-item > .group > div.text-center {
   width: 100% !important;
   min-width: 0 !important;
   padding: 5px 4px 7px !important;
   flex-shrink: 0 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  align-content: flex-end !important;
+  justify-content: center !important;
+  row-gap: 4px !important;
 }
 
-/* 名字 span 单独占宽（内联的 118px max-width 已放开为 100%）；
+.file-grid-item > .group > div.text-center > div:has(span.overflow-hidden.whitespace-nowrap[title]),
+.file-grid-item > .group > div.text-center > div:has(span.overflow-hidden.whitespace-nowrap[title]) > div {
+  display: contents !important;
+}
+
+.file-grid-item > .group > div.text-center > div:first-child > div > * {
+  order: 2;
+}
+
+.file-grid-item > .group > div.text-center > div:last-child {
+  order: 3;
+}
+
+/* 文件名独占第一行（内联的 118px max-width 已放开为 100%）；
    只命中带 overflow-hidden 的文件名 span，别碰同一行里的备注图标（12px 内联宽）：
    同一行还可能有备注图标 span，selector 必须带 overflow-hidden 才不误伤 */
 .file-grid-item > .group > div.text-center > div > div[style*="max-width"] > span.overflow-hidden.whitespace-nowrap {
-  flex: 0 1 auto !important;
-  width: auto !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
   min-width: 0 !important;
+  order: 1;
+  text-align: center !important;
 }
 
 .file-grid-item > .group > div.text-center > div > div[style*="max-width"] {
