@@ -15,6 +15,8 @@
  *      文本节点（保留 React 文本节点引用与内嵌 span，仅改 nodeValue），
  *      配合 CSS 放开的宽度让名字吃满整行，超出由 span 自身 ellipsis 截断
  *   6. 跟随新版设置开关，关掉即移除样式、属性与观察者（记忆表属跨会话缓存，不清空）
+ *   7. 给视频卡片封面右下角补时长角标（数据取自已请求的目录列表 `play_long`），
+ *      并在角标存在时隐藏 115 原生回退图标上的重复时长（详见 duration.ts）
  *
  * 记忆表落盘策略：修改只置脏标记，用 ~400ms 去抖定时器合并写一次（见下方「URL 记忆表」）；
  * 存储放在 localStorage 并跨标签并集合并，换标签页 / 重开浏览器同样能一帧出图。
@@ -25,7 +27,14 @@
 import gridCoverCss from './grid-cover.css?inline'
 import { getModernSettings, GRID_CARD_SIZES, subscribeModernSettings, type GridCardSize } from '../settings'
 import { subscribeModernDom, type ModernDomSubscription } from '../dom-observer-bus'
+import { createFidMapLoader, type FidMapLoader } from '../list-fid-map'
 import { isThumbServiceUrl, withImageVariant } from '../../viewer/variant'
+import { initGridDurations } from './duration'
+
+export interface ModernGridCoverOptions {
+  /** 共享目录元数据加载器（视频时长角标复用其缓存的 fid → play_long；缺省自建一份） */
+  loadFidMap?: FidMapLoader
+}
 
 export const MODERN_GRID_COVER_STYLE_ID = 'm115-modern-grid-cover-css'
 export const FOLDER_ORIENT_ATTR = 'data-m115-folder-orient'
@@ -619,10 +628,12 @@ export function restoreGridFileNames(root: ParentNode = document): number {
  *
  * @returns 清理函数（重复调用无副作用）
  */
-export function initModernGridCover(doc: Document = document): () => void {
+export function initModernGridCover(doc: Document = document, options: ModernGridCoverOptions = {}): () => void {
+  const loadFidMap = options.loadFidMap ?? createFidMapLoader(doc)
   let running = false
   let styleEl: HTMLStyleElement | null = null
   let domSub: ModernDomSubscription | null = null
+  let stopDurations: (() => void) | null = null
 
   const start = () => {
     if (!doc.getElementById(MODERN_GRID_COVER_STYLE_ID)) {
@@ -640,9 +651,12 @@ export function initModernGridCover(doc: Document = document): () => void {
       upgradeGridThumbs(doc)
       restoreGridFileNames(doc)
     })
+    stopDurations = initGridDurations(doc, loadFidMap)
   }
 
   const stop = () => {
+    stopDurations?.()
+    stopDurations = null
     domSub?.unsubscribe()
     domSub = null
     styleEl?.remove()

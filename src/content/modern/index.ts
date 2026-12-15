@@ -28,14 +28,14 @@ export function initModern(doc: Document = document) {
   void calibrateUnsyncedProgress()
   // 1. 初始化 72px 极简左侧栏与设置面板
   initModernSidebar(doc)
+  // 1.5 目录级 fid→pickCode / 视频时长元数据：列表行与网格共用，切目录只取一次数
+  const loadFidMap = createFidMapLoader(doc)
   // 2. 列表视频封面放大（只吃原生云端封面，不抽帧）
   initModernListCover(doc)
-  // 2.5 网格视图封面放大：卡片 168×224 + 封面铺满 + 缩略图 `_100` 升 `_200`
-  initModernGridCover(doc)
+  // 2.5 网格视图封面放大：卡片 168×224 + 封面铺满 + 缩略图 `_100` 升 `_200` + 视频时长角标
+  initModernGridCover(doc, { loadFidMap })
   // 2.6 网格视图单击打开：点封面或文件名 = 打开（代理 115 原生双击），其余位置保持原生语义
   initModernGridOpen(doc)
-  // 3. 列表行两个入口共用一份 fid→pickCode 映射：切目录只取一次数
-  const loadFidMap = createFidMapLoader(doc)
   // 4. 行悬浮菜单注入「115播放」（走 115 原生播放器）
   initModernNativePlay(doc, { loadFidMap })
   // 5. 行悬浮菜单「下载」改走直链（与旧版一致，可被 IDM/aria2 接管）

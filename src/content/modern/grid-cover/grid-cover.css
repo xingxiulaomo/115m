@@ -297,3 +297,38 @@ div:has(> .file-grid-item) {
   box-shadow: none !important;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 28%)) !important;
 }
+
+/* ===== 六、视频时长角标 =====
+ *
+ * 封面容器作为定位基准；角标由 duration.ts 追加在封面容器末尾，
+ * pointer-events: none 保证点击角标仍然落到封面热区上（单击打开不受影响）。
+ * 一旦页面上存在我们的角标，就隐藏 115 原生回退图标内嵌的那枚时长文本，避免重复。
+ */
+
+.file-grid-item > .group > div.flex.justify-center {
+  position: relative !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center > .m115-grid-duration {
+  position: absolute !important;
+  right: 6px !important;
+  bottom: 6px !important;
+  z-index: 25 !important;
+  padding: 2px 5px !important;
+  border-radius: 3px !important;
+  background: rgb(0 0 0 / 68%) !important;
+  color: #fff !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.02em !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+/* 115 回退图标上的原生时长：内联 style 带 monospace；有我们角标时让位 */
+.file-grid-item:has(.m115-grid-duration) > .group > div.flex.justify-center .absolute[style*="monospace"] {
+  display: none !important;
+}

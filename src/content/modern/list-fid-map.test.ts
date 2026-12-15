@@ -35,6 +35,24 @@ describe('list-fid-map 多目录 LRU 缓存', () => {
     expect(sendMessage).toHaveBeenCalledTimes(2)
   })
 
+  it('解析目录列表里的视频时长元数据，并随 LRU 缓存提供同步快路', async () => {
+    sendMessage.mockImplementation(async () => ({
+      list: [
+        { fid: 'v1', pc: 'pc_v1', play_long: 504 },
+        { fid: 'v2', pc: 'pc_v2', play_long: '65' },
+        { fid: 'f1', pc: 'pc_f1' },
+      ],
+    }))
+    const loader = createFidMapLoader(document)
+
+    const res = await loader('C_META')
+    expect(res.meta?.get('v1')?.duration).toBe(504)
+    expect(res.meta?.get('v2')?.duration).toBe(65)
+    expect(res.meta?.has('f1')).toBe(false)
+    expect(loader.peekMeta?.('C_META')?.get('v1')?.duration).toBe(504)
+    expect(loader.peekMeta?.('C_UNKNOWN')).toBeNull()
+  })
+
   it('超出 maxCachedDirs 上限时按 LRU 淘汰最久未访问目录', async () => {
     const loader = createFidMapLoader(document, { maxCachedDirs: 2 })
 

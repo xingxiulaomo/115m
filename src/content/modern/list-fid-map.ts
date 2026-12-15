@@ -14,8 +14,15 @@ export const FID_MAP_MAX_ATTEMPTS = 3
 /** 多目录 LRU 缓存上限，防长时间深逛网盘内存无限增长 */
 export const FID_MAP_MAX_CACHED_DIRS = 12
 
+/** 目录列表里网格封面/时长会用到的轻量元数据（目前只有视频总时长，单位秒） */
+export interface FidItemMeta {
+  duration: number
+}
+
 export interface FidMapLoad {
   map: Map<string, string>
+  /** fid → 目录接口附带的轻量元数据（视频时长等）；调用方不关心可忽略 */
+  meta?: Map<string, FidItemMeta>
   /** >0 表示稍后还会再试一次，调用方应安排复查 */
   retryIn: number
 }
@@ -33,6 +40,8 @@ export interface FidMapLoaderOptions {
 export interface FidMapLoader {
   (cid: string): Promise<FidMapLoad>
   peek: (cid: string) => Map<string, string> | null
+  /** 同步读取已就绪目录的元数据（网格时长角标等非必需场景用可选链兜住旧 mock） */
+  peekMeta?: (cid: string) => Map<string, FidItemMeta> | null
 }
 
 interface DirItemLike {
@@ -40,10 +49,17 @@ interface DirItemLike {
   /** 115 files 接口的 pickCode 字段（线上是 `pc`，类型定义里叫 `pick_code`，两者都兜） */
   pc?: string
   pick_code?: string
+  /** 视频总时长（秒）；115 目录接口对视频文件返回 number，偶尔是字符串，统一转数字 */
+  play_long?: string | number
+}
+
+interface CachedDir {
+  map: Map<string, string>
+  meta: Map<string, FidItemMeta>
 }
 
 interface RetryState {
-  pending: Promise<Map<string, string> | null> | null
+  pending: Promise<CachedDir | null> | null
   attempts: number
   nextRetryAt: number
 }
@@ -66,11 +82,11 @@ export function createFidMapLoader(doc: Document, options: FidMapLoaderOptions =
   const maxCachedDirs = options.maxCachedDirs ?? FID_MAP_MAX_CACHED_DIRS
 
   /** 已就绪目录 LRU 缓存（key = cid） */
-  const cache = new Map<string, Map<string, string>>()
+  const cache = new Map<string, CachedDir>()
   /** 仅记录未就绪目录的在途请求与退避状态 */
   const states = new Map<string, RetryState>()
 
-  const getCached = (targetCid: string): Map<string, string> | null => {
+  const getCached = (targetCid: string): CachedDir | null => {
     const hit = cache.get(targetCid)
     if (!hit) return null
     // 刷新 LRU 热度
@@ -79,7 +95,7 @@ export function createFidMapLoader(doc: Document, options: FidMapLoaderOptions =
     return hit
   }
 
-  const setCached = (targetCid: string, value: Map<string, string>): void => {
+  const setCached = (targetCid: string, value: CachedDir): void => {
     if (cache.has(targetCid)) {
       cache.delete(targetCid)
     }
@@ -100,7 +116,7 @@ export function createFidMapLoader(doc: Document, options: FidMapLoaderOptions =
     return state
   }
 
-  const request = async (targetCid: string): Promise<Map<string, string> | null> => {
+  const request = async (targetCid: string): Promise<CachedDir | null> => {
     if (typeof chrome === 'undefined' || !chrome?.runtime?.sendMessage) return null
 
     try {
@@ -113,14 +129,19 @@ export function createFidMapLoader(doc: Document, options: FidMapLoaderOptions =
       // 后台明确报错 = 这次不可用，留给重试；只有拿到无错响应才算成功（空表也可能是空目录）
       if (!response || response.error) return null
 
-      const next = new Map<string, string>()
+      const map = new Map<string, string>()
+      const meta = new Map<string, FidItemMeta>()
       for (const item of response?.list || []) {
+        const fid = item?.fid != null ? String(item.fid) : ''
+        if (!fid) continue
         const pickCode = item?.pc || item?.pick_code
-        if (item?.fid != null && pickCode) {
-          next.set(String(item.fid), pickCode)
+        if (pickCode) map.set(fid, pickCode)
+        const duration = Number(item?.play_long)
+        if (Number.isFinite(duration) && duration > 0) {
+          meta.set(fid, { duration })
         }
       }
-      return next
+      return { map, meta }
     }
     catch {
       return null
@@ -131,14 +152,14 @@ export function createFidMapLoader(doc: Document, options: FidMapLoaderOptions =
     if (!targetCid) return { map: new Map(), retryIn: 0 }
 
     const cached = getCached(targetCid)
-    if (cached) return { map: cached, retryIn: 0 }
+    if (cached) return { map: cached.map, meta: cached.meta, retryIn: 0 }
 
     const state = getState(targetCid)
     if (!state.pending) {
-      if (state.attempts >= maxAttempts) return { map: new Map(), retryIn: 0 }
+      if (state.attempts >= maxAttempts) return { map: new Map(), meta: new Map(), retryIn: 0 }
 
       const wait = state.nextRetryAt - Date.now()
-      if (wait > 0) return { map: new Map(), retryIn: wait }
+      if (wait > 0) return { map: new Map(), meta: new Map(), retryIn: wait }
 
       state.attempts += 1
       state.pending = request(targetCid).then((result) => {
@@ -153,12 +174,13 @@ export function createFidMapLoader(doc: Document, options: FidMapLoaderOptions =
     }
 
     const result = await state.pending
-    if (result) return { map: result, retryIn: 0 }
-    if (state.attempts >= maxAttempts) return { map: new Map(), retryIn: 0 }
-    return { map: new Map(), retryIn: Math.max(0, state.nextRetryAt - Date.now()) }
+    if (result) return { map: result.map, meta: result.meta, retryIn: 0 }
+    if (state.attempts >= maxAttempts) return { map: new Map(), meta: new Map(), retryIn: 0 }
+    return { map: new Map(), meta: new Map(), retryIn: Math.max(0, state.nextRetryAt - Date.now()) }
   }) as FidMapLoader
 
-  loader.peek = (targetCid: string) => (targetCid ? getCached(targetCid) : null)
+  loader.peek = (targetCid: string) => (targetCid ? getCached(targetCid)?.map ?? null : null)
+  loader.peekMeta = (targetCid: string) => (targetCid ? getCached(targetCid)?.meta ?? null : null)
   // doc 保留参数与调用方签名一致
   void doc
 
