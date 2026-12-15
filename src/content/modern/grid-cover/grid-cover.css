@@ -239,6 +239,12 @@ div:has(> .file-grid-item) {
   order: 2;
 }
 
+/* 标签色点原本 mr-1=4px，第二行统一压到 2px（与备注图标后的间距一致），
+   给「标签 + 备注 + 观看进度」这类最宽组合留出安全余量 */
+.file-grid-item > .group > div.text-center > div:first-child > div > div.inline-flex {
+  margin-right: 2px !important;
+}
+
 .file-grid-item > .group > div.text-center > div:last-child {
   order: 3;
 }
@@ -256,6 +262,20 @@ div:has(> .file-grid-item) {
 
 .file-grid-item > .group > div.text-center > div > div[style*="max-width"] {
   max-width: 100% !important;
+}
+
+/* 第二行会碰到拖拽手柄的卡片（由 row2-fit.ts 量测后打标记）：
+   - 文字区右侧多让出 16px（原 4px + 手柄安全区 16px = 20px），第二行整体左移避开手柄；
+   - 文件名用等量负 margin 撑回整卡宽度，仍然相对整张卡居中，不跟着第二行一起偏左。 */
+.file-grid-item[data-m115-row2-shift] > .group > div.text-center {
+  padding-right: 20px !important;
+}
+
+.file-grid-item[data-m115-row2-shift] > .group > div.text-center > div > div[style*="max-width"] > span.overflow-hidden.whitespace-nowrap {
+  flex: 0 0 calc(100% + 16px) !important;
+  width: calc(100% + 16px) !important;
+  max-width: calc(100% + 16px) !important;
+  margin-right: -16px !important;
 }
 
 .file-grid-item > .group > div.text-center span.whitespace-nowrap {

@@ -30,6 +30,7 @@ import { subscribeModernDom, type ModernDomSubscription } from '../dom-observer-
 import { createFidMapLoader, type FidMapLoader } from '../list-fid-map'
 import { isThumbServiceUrl, withImageVariant } from '../../viewer/variant'
 import { initGridDurations } from './duration'
+import { GRID_ROW2_SHIFT_ATTR, syncGridRow2Fit } from './row2-fit'
 
 export interface ModernGridCoverOptions {
   /** 共享目录元数据加载器（视频时长角标复用其缓存的 fid → play_long；缺省自建一份） */
@@ -634,6 +635,7 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
   let styleEl: HTMLStyleElement | null = null
   let domSub: ModernDomSubscription | null = null
   let stopDurations: (() => void) | null = null
+  let onResize: (() => void) | null = null
 
   const start = () => {
     if (!doc.getElementById(MODERN_GRID_COVER_STYLE_ID)) {
@@ -647,25 +649,34 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
     restoreGridFileNames(doc)
     // 档位变量必须在样式注入后立刻落地：样式里的 minmax(var(...)) 等着它才生效
     applyGridCardSize(getModernSettings().gridCardSize, doc)
+    syncGridRow2Fit(doc)
     domSub = subscribeModernDom(doc, () => {
       upgradeGridThumbs(doc)
       restoreGridFileNames(doc)
+      syncGridRow2Fit(doc)
     })
     stopDurations = initGridDurations(doc, loadFidMap)
+    onResize = () => syncGridRow2Fit(doc)
+    doc.defaultView?.addEventListener('resize', onResize)
   }
 
   const stop = () => {
     stopDurations?.()
     stopDurations = null
+    if (onResize) {
+      doc.defaultView?.removeEventListener('resize', onResize)
+      onResize = null
+    }
     domSub?.unsubscribe()
     domSub = null
     styleEl?.remove()
     styleEl = null
     doc.getElementById(MODERN_GRID_COVER_STYLE_ID)?.remove()
     clearGridCardSize(doc)
-    for (const el of doc.querySelectorAll(`[${FOLDER_ORIENT_ATTR}],[${UPGRADE_TARGET_ATTR}]`)) {
+    for (const el of doc.querySelectorAll(`[${FOLDER_ORIENT_ATTR}],[${UPGRADE_TARGET_ATTR}],[${GRID_ROW2_SHIFT_ATTR}]`)) {
       el.removeAttribute(FOLDER_ORIENT_ATTR)
       el.removeAttribute(UPGRADE_TARGET_ATTR)
+      el.removeAttribute(GRID_ROW2_SHIFT_ATTR)
     }
     // 文件名文本刻意不回滚：原始切片文本已经丢失（我们只拿得到 `title` 里的完整名），
     // 且 span 自身的 overflow:hidden + text-overflow:ellipsis 在 CSS 移除后仍能正常截断，
@@ -686,7 +697,10 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
   const unsubscribe = subscribeModernSettings((settings) => {
     apply(settings.gridCover)
     // 只换档位：样式与观察者都不动，纯 CSS 变量更新
-    if (running) applyGridCardSize(settings.gridCardSize, doc)
+    if (running) {
+      applyGridCardSize(settings.gridCardSize, doc)
+      syncGridRow2Fit(doc)
+    }
   })
 
   return () => {
