@@ -1,10 +1,10 @@
 # 115m 项目规则
 
-> 只适配 115 网盘**新版页面**。旧版（legacy）驱动与入口已整体移除，不再维护。
+> 只适配 115 网盘**新版页面**。
 
 ## 一、架构与边界
 
-1. **单一驱动**：页面驱动只有新版一套（`src/content/modern/**`），另有配套的 `src/content/viewer/**`（图片查看器）与 `src/content/ui/**`（设置弹窗）。不再提供旧版驱动，也不为新旧兼容做任何分支。
+1. **单一驱动**：页面驱动只有新版一套（`src/content/modern/**`），另有配套的 `src/content/viewer/**`（图片查看器）与 `src/content/ui/**`（设置弹窗）。不为新旧兼容做任何分支。
 2. **分层边界（ESLint 硬约束）**：`src/player`、`src/shared`、`src/lib`、`src/platform` 等共享底座**不得 import 任何页面驱动或入口**；确需能力时改为参数或依赖注入。
 3. **底座只做加法**：共享底座的改动默认保持向后兼容，不影响既有调用方。
 
@@ -26,11 +26,9 @@ AI 使用 `chrome-devtools` 连接真实 115 页面时，必须保护用户真�
 ## 四、文档与发版
 
 1. **文档规范**：代码实现与逻辑直接写在代码注释中，不额外维护外部技术档案。文档以 `README.md` 为准。
-2. **发版发布**：只走 GitHub。用户明确说发版时执行：
+2. **发版发布**：用户明确说发版时执行：
 
    ```bash
    pnpm ship && pnpm zip
    gh release create vX.Y.Z release/115m-vX.Y.Z.zip --title "vX.Y.Z" --notes-file <说明>
    ```
-
-   不再发到 Telegram 群。
