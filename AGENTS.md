@@ -8,12 +8,10 @@
 2. **分层边界（ESLint 硬约束）**：`src/player`、`src/shared`、`src/lib`、`src/platform` 等共享底座**不得 import 任何页面驱动或入口**；确需能力时改为参数或依赖注入。
 3. **底座只做加法**：共享底座的改动默认保持向后兼容，不影响既有调用方。
 
-## 二、开发分工与命令
+## 二、开发流程
 
-1. **标准原生命令**：日常开发构建走 `pnpm build`（直出 `dist/chrome-mv3`），测试走 `pnpm test` / `pnpm check`，本地热更新走 `pnpm dev`。
-2. **人机验证分工**：
-   - AI 负责编码、单测自证与构建（`pnpm build`）。
-   - **严禁 AI 调用任何扩展重载/安装 API**（如 `reload_extension`、`install_extension` 或操作 Service Worker），避免触发 Chrome 会话降级导致关机/重启后扩展丢失。
+1. **命令**：`pnpm dev` 本地热更新，`pnpm build` 构建（直出 `dist/chrome-mv3`），`pnpm test` 跑测试，`pnpm check` 全量校验（类型检查 + Lint + 测试），`pnpm ship` 校验 + 构建。
+2. **严禁 AI 调用任何扩展重载/安装 API**（如 `reload_extension`、`install_extension` 或操作 Service Worker），避免触发 Chrome 会话降级导致关机/重启后扩展丢失。
 
 ## 三、浏览器调试防风控
 
