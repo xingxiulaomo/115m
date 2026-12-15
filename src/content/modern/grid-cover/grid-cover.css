@@ -209,18 +209,34 @@ div:has(> .file-grid-item) {
 
 /* ===== 五、文字区与控件分工 ===== */
 
-/* 文字区改成可换行的横向 flex，文件名独占第一行，第二行放原生信息与快捷小标识：
-   - 115 原生把标签色点 / 备注图标和文件名塞在同一行，有标识时名字可用宽度被挤窄；
-   - 现在只拆掉中间两层包裹盒（display: contents，不改 DOM 归属、不碰 React 节点），
-     让那些小标识溢出到第二行，与原生的大小 / 时间 / 播放进度排在一起；
-   - order 把文件名固定在第一行（flex-basis: 100%），第二行按 DOM 顺序排列：
-     标签色点、备注图标、然后是原生大小/时间；
-   - row-gap 4px 等价于原来 .mb-1 的下边距，卡片高度不变。 */
 .file-grid-item > .group > div.text-center {
   width: 100% !important;
   min-width: 0 !important;
   padding: 5px 4px 7px !important;
   flex-shrink: 0 !important;
+}
+
+/* 基础态（关闭「小标识移到第二行」）：保持单行，文件名只放开 118px 宽度限制。
+   只命中带 overflow-hidden 的文件名 span，别碰同一行里的备注图标（12px 内联宽）：
+   同一行还可能有备注图标 span，selector 必须带 overflow-hidden 才不误伤 */
+.file-grid-item > .group > div.text-center > div > div[style*="max-width"] > span.overflow-hidden.whitespace-nowrap {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+.file-grid-item > .group > div.text-center > div > div[style*="max-width"] {
+  max-width: 100% !important;
+}
+
+/* 以下布局只在设置开启时生效（grid-cover 在 <html> 写 data-m115-grid-badge-row）：
+   - 115 原生把标签色点 / 备注图标和文件名塞在同一行，有标识时名字可用宽度被挤窄；
+   - 改成可换行的横向 flex，并只拆掉中间两层包裹盒（display: contents，不改 DOM 归属、
+     不碰 React 节点），让那些小标识溢出到第二行，与原生的大小 / 时间排在一起；
+   - order 把文件名固定在第一行（flex-basis: 100%），第二行按 DOM 顺序排列：
+     标签色点、备注图标、然后是原生大小/时间；
+   - row-gap 4px 等价于原来 .mb-1 的下边距，卡片高度不变。 */
+html[data-m115-grid-badge-row] .file-grid-item > .group > div.text-center {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: wrap !important;
@@ -230,52 +246,51 @@ div:has(> .file-grid-item) {
   row-gap: 4px !important;
 }
 
-.file-grid-item > .group > div.text-center > div:has(span.overflow-hidden.whitespace-nowrap[title]),
-.file-grid-item > .group > div.text-center > div:has(span.overflow-hidden.whitespace-nowrap[title]) > div {
+html[data-m115-grid-badge-row] .file-grid-item > .group > div.text-center > div:has(span.overflow-hidden.whitespace-nowrap[title]),
+html[data-m115-grid-badge-row] .file-grid-item > .group > div.text-center > div:has(span.overflow-hidden.whitespace-nowrap[title]) > div {
   display: contents !important;
 }
 
-.file-grid-item > .group > div.text-center > div:first-child > div > * {
+html[data-m115-grid-badge-row] .file-grid-item > .group > div.text-center > div:first-child > div > * {
   order: 2;
 }
 
 /* 标签色点原本 mr-1=4px，第二行统一压到 2px（与备注图标后的间距一致），
-   给「标签 + 备注 + 观看进度」这类最宽组合留出安全余量 */
-.file-grid-item > .group > div.text-center > div:first-child > div > div.inline-flex {
+   给「标签 + 备注 + 大小」这类较宽组合留出安全余量 */
+html[data-m115-grid-badge-row] .file-grid-item > .group > div.text-center > div:first-child > div > div.inline-flex {
   margin-right: 2px !important;
 }
 
-.file-grid-item > .group > div.text-center > div:last-child {
+html[data-m115-grid-badge-row] .file-grid-item > .group > div.text-center > div:last-child {
   order: 3;
 }
 
-/* 文件名独占第一行（内联的 118px max-width 已放开为 100%）；
-   只命中带 overflow-hidden 的文件名 span，别碰同一行里的备注图标（12px 内联宽）：
-   同一行还可能有备注图标 span，selector 必须带 overflow-hidden 才不误伤 */
-.file-grid-item > .group > div.text-center > div > div[style*="max-width"] > span.overflow-hidden.whitespace-nowrap {
+html[data-m115-grid-badge-row] .file-grid-item > .group > div.text-center > div > div[style*="max-width"] > span.overflow-hidden.whitespace-nowrap {
   flex: 0 0 100% !important;
   width: 100% !important;
+  max-width: 100% !important;
   min-width: 0 !important;
   order: 1;
   text-align: center !important;
 }
 
-.file-grid-item > .group > div.text-center > div > div[style*="max-width"] {
-  max-width: 100% !important;
-}
-
 /* 第二行会碰到拖拽手柄的卡片（由 row2-fit.ts 量测后打标记）：
    - 文字区右侧多让出 16px（原 4px + 手柄安全区 16px = 20px），第二行整体左移避开手柄；
    - 文件名用等量负 margin 撑回整卡宽度，仍然相对整张卡居中，不跟着第二行一起偏左。 */
-.file-grid-item[data-m115-row2-shift] > .group > div.text-center {
+html[data-m115-grid-badge-row] .file-grid-item[data-m115-row2-shift] > .group > div.text-center {
   padding-right: 20px !important;
 }
 
-.file-grid-item[data-m115-row2-shift] > .group > div.text-center > div > div[style*="max-width"] > span.overflow-hidden.whitespace-nowrap {
+html[data-m115-grid-badge-row] .file-grid-item[data-m115-row2-shift] > .group > div.text-center > div > div[style*="max-width"] > span.overflow-hidden.whitespace-nowrap {
   flex: 0 0 calc(100% + 16px) !important;
   width: calc(100% + 16px) !important;
   max-width: calc(100% + 16px) !important;
   margin-right: -16px !important;
+}
+
+/* 观看进度已搬到封面右下角蓝色角标：隐藏原生第二行里的那枚进度文案（保留第一行大小/时间） */
+.file-grid-item:has(.m115-grid-progress) > .group > div.text-center > div:last-child > div:nth-of-type(2) {
+  display: none !important;
 }
 
 .file-grid-item > .group > div.text-center span.whitespace-nowrap {
@@ -318,34 +333,51 @@ div:has(> .file-grid-item) {
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 28%)) !important;
 }
 
-/* ===== 六、视频时长角标 =====
+/* ===== 六、视频时长 + 观看进度角标 =====
  *
- * 封面容器作为定位基准；角标由 duration.ts 追加在封面容器末尾，
+ * 封面容器作为定位基准；角标容器由 duration.ts 追加在封面容器末尾，
+ * 内部横排「灰色时长标 + 蓝色观看进度标」。
  * pointer-events: none 保证点击角标仍然落到封面热区上（单击打开不受影响）。
- * 一旦页面上存在我们的角标，就隐藏 115 原生回退图标内嵌的那枚时长文本，避免重复。
+ * 一旦页面上存在我们的时长角标，就隐藏 115 原生回退图标内嵌的那枚时长文本，避免重复。
  */
 
 .file-grid-item > .group > div.flex.justify-center {
   position: relative !important;
 }
 
-.file-grid-item > .group > div.flex.justify-center > .m115-grid-duration {
+.file-grid-item > .group > div.flex.justify-center > .m115-grid-badges {
   position: absolute !important;
   right: 6px !important;
   bottom: 6px !important;
   z-index: 25 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center > .m115-grid-badges > span {
   padding: 2px 5px !important;
   border-radius: 3px !important;
-  background: rgb(0 0 0 / 68%) !important;
   color: #fff !important;
   font-size: 11px !important;
   line-height: 1 !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-  font-variant-numeric: tabular-nums !important;
-  letter-spacing: 0.02em !important;
   white-space: nowrap !important;
   pointer-events: none !important;
   user-select: none !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center > .m115-grid-badges > .m115-grid-duration {
+  background: rgb(0 0 0 / 68%) !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.02em !important;
+}
+
+.file-grid-item > .group > div.flex.justify-center > .m115-grid-badges > .m115-grid-progress {
+  background: rgb(37 99 235 / 92%) !important;
+  font-variant-numeric: tabular-nums !important;
 }
 
 /* 115 回退图标上的原生时长：内联 style 带 monospace；有我们角标时让位 */

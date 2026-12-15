@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { GRID_ROW2_SHIFT_ATTR, gridRow2NeedsShift, syncGridRow2Fit } from './row2-fit'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { GRID_BADGE_ROW_ATTR, GRID_ROW2_SHIFT_ATTR, gridRow2NeedsShift, syncGridRow2Fit } from './row2-fit'
 
 function setRect(el: Element, left: number, width: number): void {
   el.getBoundingClientRect = () => ({
@@ -52,7 +52,12 @@ function buildCard(options: { row2Width: number, row2Text?: string }): {
   return { card, tc, row2 }
 }
 
+beforeEach(() => {
+  document.documentElement.setAttribute(GRID_BADGE_ROW_ATTR, '1')
+})
+
 afterEach(() => {
+  document.documentElement.removeAttribute(GRID_BADGE_ROW_ATTR)
   document.body.innerHTML = ''
 })
 
@@ -97,5 +102,15 @@ describe('第二行避让拖拽手柄', () => {
     const { card, tc } = buildCard({ row2Width: 71.3 })
     setRect(tc, 0, 0)
     expect(gridRow2NeedsShift(card)).toBe(false)
+  })
+
+  it('关闭「小标识移到第二行」后清除避让标记，不再量测', () => {
+    const { card } = buildCard({ row2Width: 71.3 })
+    syncGridRow2Fit(document)
+    expect(card.hasAttribute(GRID_ROW2_SHIFT_ATTR)).toBe(true)
+
+    document.documentElement.removeAttribute(GRID_BADGE_ROW_ATTR)
+    expect(syncGridRow2Fit(document)).toBe(0)
+    expect(card.hasAttribute(GRID_ROW2_SHIFT_ATTR)).toBe(false)
   })
 })

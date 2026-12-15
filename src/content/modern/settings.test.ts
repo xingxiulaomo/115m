@@ -94,6 +94,20 @@ describe('modern settings 版本隔离', () => {
     expect(getModernSettings().sidebarOrder).toContain('wangpan')
   })
 
+  it('网格附加开关默认开启，可独立关闭并持久化', async () => {
+    const { getModernSettings, updateModernSettings, MODERN_SETTINGS_KEY } = await import('./settings')
+    expect(getModernSettings().gridVideoBadge).toBe(true)
+    expect(getModernSettings().gridBadgeOnSecondLine).toBe(true)
+
+    updateModernSettings({ gridVideoBadge: false, gridBadgeOnSecondLine: false })
+    expect(getModernSettings().gridVideoBadge).toBe(false)
+    expect(getModernSettings().gridBadgeOnSecondLine).toBe(false)
+    expect(JSON.parse(store[MODERN_SETTINGS_KEY]!)).toMatchObject({
+      gridVideoBadge: false,
+      gridBadgeOnSecondLine: false,
+    })
+  })
+
   it('悬浮菜单：默认隐藏分享、注入标签与备注', async () => {
     const { getModernSettings } = await import('./settings')
     expect(getModernSettings().quickMenuHide).toEqual(['share'])

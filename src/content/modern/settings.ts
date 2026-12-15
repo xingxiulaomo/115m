@@ -69,6 +69,18 @@ export interface ModernSettings {
    */
   gridClickOpen: boolean
   /**
+   * 网格视频封面右下角角标：
+   *   - 视频总时长（来自目录列表 play_long）
+   *   - 有播放记录时追加蓝色观看进度（观看至 xx% / 已看完）
+   * 关闭后不渲染角标，原生回退图标上的时长恢复显示
+   */
+  gridVideoBadge: boolean
+  /**
+   * 网格卡片把标签色点 / 备注图标等原生小标识移到文件名下一行
+   * 关闭后恢复 115 原生：小标识与文件名同一行
+   */
+  gridBadgeOnSecondLine: boolean
+  /**
    * 用自己的大图查看器接管新版图片点击：
    *   - 渐进加载：列表里已缓存的 `_100` 立刻铺底 → `_800` 替换 → 放大/停留才补原图
    *   - 键盘翻页 / 滚轮切图 / 双击缩放 / 底部胶卷条
@@ -105,6 +117,8 @@ export const DEFAULT_MODERN_SETTINGS: ModernSettings = {
   gridCover: true,
   gridCardSize: 'native',
   gridClickOpen: true,
+  gridVideoBadge: true,
+  gridBadgeOnSecondLine: true,
   imageViewer: true,
   deleteArchiveAfterExtraction: false,
   quickMenuHide: ['share'],
@@ -199,6 +213,10 @@ const modernStore = createSettingsStore<ModernSettings>({
       ? raw?.gridCardSize as GridCardSize
       : defaults.gridCardSize,
     gridClickOpen: typeof raw?.gridClickOpen === 'boolean' ? raw.gridClickOpen : defaults.gridClickOpen,
+    gridVideoBadge: typeof raw?.gridVideoBadge === 'boolean' ? raw.gridVideoBadge : defaults.gridVideoBadge,
+    gridBadgeOnSecondLine: typeof raw?.gridBadgeOnSecondLine === 'boolean'
+      ? raw.gridBadgeOnSecondLine
+      : defaults.gridBadgeOnSecondLine,
     imageViewer: typeof raw?.imageViewer === 'boolean' ? raw.imageViewer : defaults.imageViewer,
     deleteArchiveAfterExtraction: typeof raw?.deleteArchiveAfterExtraction === 'boolean'
       ? raw.deleteArchiveAfterExtraction

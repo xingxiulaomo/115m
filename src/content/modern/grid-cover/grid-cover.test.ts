@@ -25,6 +25,8 @@ import {
   upgradeGridThumbs,
 } from './index'
 import { updateModernSettings } from '../settings'
+import { GRID_BADGE_ROW_ATTR } from './row2-fit'
+import { GRID_PROGRESS_ATTR } from './duration'
 
 const THUMB_100 = 'https://thumb.115.com/thumb/AA/BB_100?s=1&t=2'
 const THUMB_200 = 'https://thumb.115.com/thumb/AA/BB_200?s=1&t=2'
@@ -723,5 +725,53 @@ describe('initModernGridCover 生命周期', () => {
     // 关闭开关后清理方向属性
     updateModernSettings({ gridCover: false })
     expect(box.hasAttribute(FOLDER_ORIENT_ATTR)).toBe(false)
+  })
+})
+
+describe('网格独立开关：时长/进度角标 与 第二行小标识', () => {
+  let dispose: (() => void) | null = null
+
+  afterEach(() => {
+    dispose?.()
+    dispose = null
+    updateModernSettings({ gridCover: true, gridVideoBadge: true, gridBadgeOnSecondLine: true })
+    document.body.innerHTML = ''
+  })
+
+  it('两个开关各自独立生效，不连带关闭网格封面', () => {
+    updateModernSettings({ gridCover: true, gridVideoBadge: true, gridBadgeOnSecondLine: true })
+    document.body.innerHTML = `
+      <div class="file-grid-item" data-file-id="v1">
+        <div class="group">
+          <div class="flex justify-center relative"><img src="/icons/types/mp4.svg"></div>
+          <div class="text-center">
+            <div><div><span class="overflow-hidden whitespace-nowrap" title="a.mp4"><span>a.mp4</span></span></div></div>
+            <div class="text-xs"><div>23.85MB</div><div class="flex">观看至70%</div></div>
+          </div>
+        </div>
+      </div>`
+    dispose = initModernGridCover(document)
+
+    expect(document.getElementById(MODERN_GRID_COVER_STYLE_ID)).toBeTruthy()
+    expect(document.documentElement.hasAttribute(GRID_BADGE_ROW_ATTR)).toBe(true)
+    expect(document.querySelector(`[${GRID_PROGRESS_ATTR}]`)?.textContent).toBe('观看至70%')
+
+    // 只关角标：进度标被移除，但封面样式与第二行布局仍在
+    updateModernSettings({ gridVideoBadge: false })
+    expect(document.querySelector(`[${GRID_PROGRESS_ATTR}]`)).toBeNull()
+    expect(document.getElementById(MODERN_GRID_COVER_STYLE_ID)).toBeTruthy()
+    expect(document.documentElement.hasAttribute(GRID_BADGE_ROW_ATTR)).toBe(true)
+
+    // 只关第二行布局：根属性移除，封面样式仍在；再开角标恢复渲染
+    updateModernSettings({ gridBadgeOnSecondLine: false, gridVideoBadge: true })
+    expect(document.documentElement.hasAttribute(GRID_BADGE_ROW_ATTR)).toBe(false)
+    expect(document.querySelector(`[${GRID_PROGRESS_ATTR}]`)?.textContent).toBe('观看至70%')
+    expect(document.getElementById(MODERN_GRID_COVER_STYLE_ID)).toBeTruthy()
+
+    // 关掉总开关：全部撤掉
+    updateModernSettings({ gridCover: false })
+    expect(document.getElementById(MODERN_GRID_COVER_STYLE_ID)).toBeNull()
+    expect(document.documentElement.hasAttribute(GRID_BADGE_ROW_ATTR)).toBe(false)
+    expect(document.querySelector(`[${GRID_PROGRESS_ATTR}]`)).toBeNull()
   })
 })

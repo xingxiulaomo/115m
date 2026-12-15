@@ -30,7 +30,7 @@ import { subscribeModernDom, type ModernDomSubscription } from '../dom-observer-
 import { createFidMapLoader, type FidMapLoader } from '../list-fid-map'
 import { isThumbServiceUrl, withImageVariant } from '../../viewer/variant'
 import { initGridDurations } from './duration'
-import { GRID_ROW2_SHIFT_ATTR, syncGridRow2Fit } from './row2-fit'
+import { clearGridRow2Fit, GRID_BADGE_ROW_ATTR, GRID_ROW2_SHIFT_ATTR, syncGridRow2Fit } from './row2-fit'
 
 export interface ModernGridCoverOptions {
   /** 共享目录元数据加载器（视频时长角标复用其缓存的 fid → play_long；缺省自建一份） */
@@ -635,7 +635,31 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
   let styleEl: HTMLStyleElement | null = null
   let domSub: ModernDomSubscription | null = null
   let stopDurations: (() => void) | null = null
+  let durationRunning = false
   let onResize: (() => void) | null = null
+
+  /** 独立开关「标签/备注小标识移到第二行」：写根属性控制整套 CSS，并同步/清除避让标记 */
+  const applyBadgeRow = (enabled: boolean) => {
+    const root = doc.documentElement
+    if (!root) return
+    if (enabled) root.setAttribute(GRID_BADGE_ROW_ATTR, '1')
+    else root.removeAttribute(GRID_BADGE_ROW_ATTR)
+    if (enabled) syncGridRow2Fit(doc)
+    else clearGridRow2Fit(doc)
+  }
+
+  /** 独立开关「视频时长与观看进度角标」：控制时长模块的启停，0 额外网络请求 */
+  const applyDurations = (enabled: boolean) => {
+    if (enabled === durationRunning) return
+    durationRunning = enabled
+    if (enabled) {
+      stopDurations = initGridDurations(doc, loadFidMap)
+    }
+    else {
+      stopDurations?.()
+      stopDurations = null
+    }
+  }
 
   const start = () => {
     if (!doc.getElementById(MODERN_GRID_COVER_STYLE_ID)) {
@@ -648,21 +672,21 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
     upgradeGridThumbs(doc)
     restoreGridFileNames(doc)
     // 档位变量必须在样式注入后立刻落地：样式里的 minmax(var(...)) 等着它才生效
-    applyGridCardSize(getModernSettings().gridCardSize, doc)
-    syncGridRow2Fit(doc)
+    const settings = getModernSettings()
+    applyGridCardSize(settings.gridCardSize, doc)
+    applyBadgeRow(settings.gridBadgeOnSecondLine)
     domSub = subscribeModernDom(doc, () => {
       upgradeGridThumbs(doc)
       restoreGridFileNames(doc)
       syncGridRow2Fit(doc)
     })
-    stopDurations = initGridDurations(doc, loadFidMap)
+    applyDurations(settings.gridVideoBadge)
     onResize = () => syncGridRow2Fit(doc)
     doc.defaultView?.addEventListener('resize', onResize)
   }
 
   const stop = () => {
-    stopDurations?.()
-    stopDurations = null
+    applyDurations(false)
     if (onResize) {
       doc.defaultView?.removeEventListener('resize', onResize)
       onResize = null
@@ -673,6 +697,8 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
     styleEl = null
     doc.getElementById(MODERN_GRID_COVER_STYLE_ID)?.remove()
     clearGridCardSize(doc)
+    doc.documentElement?.removeAttribute(GRID_BADGE_ROW_ATTR)
+    clearGridRow2Fit(doc)
     for (const el of doc.querySelectorAll(`[${FOLDER_ORIENT_ATTR}],[${UPGRADE_TARGET_ATTR}],[${GRID_ROW2_SHIFT_ATTR}]`)) {
       el.removeAttribute(FOLDER_ORIENT_ATTR)
       el.removeAttribute(UPGRADE_TARGET_ATTR)
@@ -696,10 +722,11 @@ export function initModernGridCover(doc: Document = document, options: ModernGri
   apply(getModernSettings().gridCover)
   const unsubscribe = subscribeModernSettings((settings) => {
     apply(settings.gridCover)
-    // 只换档位：样式与观察者都不动，纯 CSS 变量更新
     if (running) {
+      // 只换档位：样式与观察者都不动，纯 CSS 变量更新
       applyGridCardSize(settings.gridCardSize, doc)
-      syncGridRow2Fit(doc)
+      applyBadgeRow(settings.gridBadgeOnSecondLine)
+      applyDurations(settings.gridVideoBadge)
     }
   })
 

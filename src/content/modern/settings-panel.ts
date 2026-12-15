@@ -496,7 +496,7 @@ function renderGridCoverSection(doc: Document): HTMLElement {
 
   const hint = doc.createElement('span')
   hint.className = 'm115-pane-hint'
-  hint.textContent = '网格卡片尺寸、封面铺满与单击打开；列表封面不受影响'
+  hint.textContent = '网格卡片尺寸、封面铺满、封面角标与单击打开；列表封面不受影响'
   head.appendChild(title)
   head.appendChild(hint)
 
@@ -611,6 +611,18 @@ function renderGridCoverSection(doc: Document): HTMLElement {
     '勾选框与 Ctrl / Shift 点击仍是选中',
     getModernSettings().gridClickOpen,
     next => updateModernSettings({ gridClickOpen: next }),
+  ))
+  section.appendChild(createRow(
+    '显示视频时长与观看进度角标',
+    '封面右下角显示时长；有播放记录的追加蓝色观看进度',
+    getModernSettings().gridVideoBadge,
+    next => updateModernSettings({ gridVideoBadge: next }),
+  ))
+  section.appendChild(createRow(
+    '标签/备注小标识移到第二行',
+    '关闭后恢复 115 原生：与文件名同一行',
+    getModernSettings().gridBadgeOnSecondLine,
+    next => updateModernSettings({ gridBadgeOnSecondLine: next }),
   ))
   return section
 }

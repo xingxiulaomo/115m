@@ -1,13 +1,15 @@
 /**
- * 新版网盘 · 网格视图「视频时长角标」
+ * 新版网盘 · 网格视图「视频时长 + 观看进度角标」
  *
  * 115 原生只在没拿到封面、显示原始文件类型图标时渲染视频时长；
  * 一旦有封面就不再输出时长。时长数据本来就在目录列表接口的 `play_long`（秒）里，
  * 这里复用 `list-fid-map` 已经请求过的目录列表，给视频卡片封面右下角补一枚角标。
+ * 观看进度取自 115 原生第二行的「观看至 xx% / 已看完」，移到封面角标后
+ * 由 grid-cover.css 隐藏原位置，灰色时长标 + 蓝色进度标排在一起。
  *
  * 实现要点：
- *   1. 不改动 React 管理的节点结构：角标作为额外子节点追加到封面容器（与解压按钮同一思路），
- *      虚拟列表复用卡片时按 `data-file-id` 自动更新或摘除；
+ *   1. 不改动 React 管理的节点结构：角标容器作为额外子节点追加到封面容器（与解压按钮同一思路），
+ *      虚拟列表复用卡片时按 `data-file-id` 与第二行进度文案自动更新或摘除；
  *   2. `pointer-events: none`：角标不抢封面点击，单击角标仍按封面热区触发打开；
  *   3. 目录元数据复用 `loadFidMap` 的 LRU 缓存与后台重试节奏，不额外发请求；
  *   4. 原生回退图标自带的时长文本由 CSS 在角标存在时隐藏，避免同一张卡出现两枚时长。
@@ -15,9 +17,13 @@
 import { subscribeModernDom } from '../dom-observer-bus'
 import { readPlaylistCid, type FidItemMeta, type FidMapLoader } from '../list-fid-map'
 
+export const GRID_BADGES_CLASS = 'm115-grid-badges'
 export const GRID_DURATION_ATTR = 'data-m115-grid-duration'
 export const GRID_DURATION_CLASS = 'm115-grid-duration'
 export const GRID_DURATION_SELECTOR = `[${GRID_DURATION_ATTR}]`
+export const GRID_PROGRESS_ATTR = 'data-m115-grid-progress'
+export const GRID_PROGRESS_CLASS = 'm115-grid-progress'
+export const GRID_PROGRESS_SELECTOR = `[${GRID_PROGRESS_ATTR}]`
 
 const CARD_SELECTOR = '.file-grid-item'
 const COVER_SELECTOR = ':scope > .group > div.flex.justify-center'
@@ -39,7 +45,58 @@ export function formatGridDuration(seconds: number): string {
 }
 
 /**
- * 给单张网格卡片同步视频时长角标（导出供单测直接驱动）
+ * 从第二行原生进度文案里提取角标文案
+ *
+ * 115 原生格式为「观看至70%」或「已看完」（textContent 前面可能带分隔符与图标文本，
+ * 去掉空白后按关键字匹配即可）；没有播放记录时返回空串。
+ */
+export function parseGridWatchProgress(rawText: string): string {
+  const text = rawText.replace(/\s+/g, '')
+  if (!text) return ''
+  if (text.includes('已看完')) return '已看完'
+  const matched = /观看至(\d+)%/.exec(text)
+  return matched ? `观看至${matched[1]}%` : ''
+}
+
+/** 读取卡片第二行（原生大小 / 时间 / 播放进度）里的观看进度文案 */
+function readCardWatchProgress(card: HTMLElement): string {
+  const textCenter = card.querySelector<HTMLElement>(':scope > .group > div.text-center')
+  const row2 = textCenter?.children[1]
+  if (!row2) return ''
+  return parseGridWatchProgress(row2.textContent || '')
+}
+
+function ensureBadge(
+  wrapper: HTMLElement,
+  className: string,
+  attr: string,
+  text: string,
+  doc: Document,
+): { el: HTMLElement | null, changed: boolean } {
+  let el = wrapper.querySelector<HTMLElement>(`:scope > [${attr}]`)
+  if (!text) {
+    if (!el) return { el: null, changed: false }
+    el.remove()
+    return { el: null, changed: true }
+  }
+  if (!el) {
+    el = doc.createElement('span')
+    el.className = className
+    el.setAttribute(attr, '1')
+    el.textContent = text
+    wrapper.appendChild(el)
+    return { el, changed: true }
+  }
+  if (el.textContent === text) return { el, changed: false }
+  el.textContent = text
+  return { el, changed: true }
+}
+
+/**
+ * 给单张网格卡片同步封面右下角角标（导出供单测直接驱动）
+ *
+ * 一个容器里依次放「视频时长（灰色）」和「观看进度（蓝色）」，任意一项缺失就只渲染另一项；
+ * 两项都没有时摘掉整个容器。
  *
  * @returns 是否改动了 DOM（测试与批量统计用）
  */
@@ -49,32 +106,44 @@ export function decorateGridDuration(
   doc: Document = card.ownerDocument ?? document,
 ): boolean {
   const cover = card.querySelector<HTMLElement>(COVER_SELECTOR)
-  const existing = cover?.querySelector<HTMLElement>(`:scope > ${GRID_DURATION_SELECTOR}`) ?? null
+  let wrapper = cover?.querySelector<HTMLElement>(`:scope > .${GRID_BADGES_CLASS}`) ?? null
   const fid = card.getAttribute('data-file-id') || ''
-  const text = formatGridDuration(meta?.get(fid)?.duration ?? 0)
+  const durationText = formatGridDuration(meta?.get(fid)?.duration ?? 0)
+  const progressText = readCardWatchProgress(card)
 
-  if (!cover || !text) {
-    // 虚拟列表复用：卡片换成非视频 / 无时长 / 缺封面时摘掉旧角标，避免张冠李戴
-    if (!existing) return false
-    existing.remove()
+  if (!cover || (!durationText && !progressText)) {
+    // 虚拟列表复用：卡片换成非视频 / 无时长且无进度 / 缺封面时摘掉旧角标
+    if (!wrapper) return false
+    wrapper.remove()
     return true
   }
 
-  if (existing) {
-    if (existing.textContent === text) return false
-    existing.textContent = text
-    return true
+  let changed = false
+  if (!wrapper) {
+    wrapper = doc.createElement('div')
+    wrapper.className = GRID_BADGES_CLASS
+    cover.appendChild(wrapper)
+    changed = true
   }
 
-  const badge = doc.createElement('div')
-  badge.className = GRID_DURATION_CLASS
-  badge.setAttribute(GRID_DURATION_ATTR, '1')
-  badge.textContent = text
-  cover.appendChild(badge)
-  return true
+  const duration = ensureBadge(wrapper, GRID_DURATION_CLASS, GRID_DURATION_ATTR, durationText, doc)
+  const progress = ensureBadge(wrapper, GRID_PROGRESS_CLASS, GRID_PROGRESS_ATTR, progressText, doc)
+  changed = changed || duration.changed || progress.changed
+
+  // 固定顺序：灰色时长在前，蓝色观看进度在后
+  if (duration.el && progress.el && duration.el.nextElementSibling !== progress.el) {
+    wrapper.insertBefore(duration.el, progress.el)
+    changed = true
+  }
+
+  if (!wrapper.firstElementChild) {
+    wrapper.remove()
+    changed = true
+  }
+  return changed
 }
 
-/** 批量同步当前文档所有网格卡片的视频时长角标，返回改动张数 */
+/** 批量同步当前文档所有网格卡片的封面角标，返回改动张数 */
 export function decorateGridDurations(
   doc: Document,
   meta: Map<string, FidItemMeta> | null | undefined,
@@ -86,8 +155,18 @@ export function decorateGridDurations(
   return changed
 }
 
+/** 强制移除所有封面角标容器（关闭开关 / 停用时调用，不看 DOM 里是否还有进度文案） */
+export function clearGridBadges(doc: Document = document): number {
+  let removed = 0
+  for (const wrapper of doc.querySelectorAll(`.${GRID_BADGES_CLASS}`)) {
+    wrapper.remove()
+    removed += 1
+  }
+  return removed
+}
+
 /**
- * 启动网格视频时长角标
+ * 启动网格视频时长 / 观看进度角标
  *
  * 与 `list-native-play` 同一套取数节奏：DOM flush 时先查 LRU 缓存同步上屏，
  * 未命中再异步拉一次目录列表；目录切换期间丢弃过期结果，失败按 retryIn 补查。
@@ -178,7 +257,7 @@ export function initGridDurations(doc: Document, loadFidMap: FidMapLoader): () =
       clearTimeout(retryTimer)
       retryTimer = null
     }
-    decorateGridDurations(doc, null)
+    clearGridBadges(doc)
     activeMeta = null
     activeCid = ''
   }

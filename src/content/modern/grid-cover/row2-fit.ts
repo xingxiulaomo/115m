@@ -11,6 +11,8 @@
  * 目录切换 / 虚拟列表复用 / 窗口缩放 / 卡片尺寸档位切换后都会重新测量。
  */
 
+/** <html> 上的开关属性：开启「标签/备注小标识移到第二行」布局 */
+export const GRID_BADGE_ROW_ATTR = 'data-m115-grid-badge-row'
 export const GRID_ROW2_SHIFT_ATTR = 'data-m115-row2-shift'
 
 const CARD_SELECTOR = '.file-grid-item'
@@ -65,8 +67,20 @@ export function gridRow2NeedsShift(card: HTMLElement, doc: Document = card.owner
   return rightEdge > handleLeft - ROW2_SAFE_GAP_PX
 }
 
+/** 清除所有第二行避让标记（关闭「小标识移到第二行」或停用时调用） */
+export function clearGridRow2Fit(doc: Document = document): void {
+  for (const card of doc.querySelectorAll(`[${GRID_ROW2_SHIFT_ATTR}]`)) {
+    card.removeAttribute(GRID_ROW2_SHIFT_ATTR)
+  }
+}
+
 /** 批量同步所有网格卡片的第二行避让标记，返回改动张数 */
 export function syncGridRow2Fit(doc: Document = document): number {
+  // 布局开关没开（小标识仍在文件名同一行）时不需要避让，顺手清掉旧标记
+  if (!doc.documentElement?.hasAttribute(GRID_BADGE_ROW_ATTR)) {
+    clearGridRow2Fit(doc)
+    return 0
+  }
   let changed = 0
   for (const card of doc.querySelectorAll<HTMLElement>(CARD_SELECTOR)) {
     const needed = gridRow2NeedsShift(card, doc)
