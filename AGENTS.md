@@ -10,7 +10,7 @@
 
 ## 二、开发流程
 
-1. **命令**：`pnpm dev` 本地热更新，`pnpm build` 构建（直出 `dist/chrome-mv3`），`pnpm test` 跑测试，`pnpm check` 全量校验（类型检查 + Lint + 测试），`pnpm ship` 校验 + 构建。
+1. **命令**：`pnpm build` 构建（直出 `dist/chrome-mv3`，完成后扩展自动重载），`pnpm test` 跑测试，`pnpm check` 全量校验（类型检查 + Lint + 测试），`pnpm ship` 校验 + 构建。
 2. **严禁 AI 调用任何扩展重载/安装 API**（如 `reload_extension`、`install_extension` 或操作 Service Worker），避免触发 Chrome 会话降级导致关机/重启后扩展丢失。
 
 ## 三、浏览器调试防风控
