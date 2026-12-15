@@ -8,6 +8,16 @@
 
 > 本项目仅适配 115 网盘**新版页面**（`115.com/storage` 等 SPA 路由），不提供旧版页面支持。
 
+## 预览
+
+<p align="center">
+  <img src="assets/player.png" width="800" alt="播放器" />
+</p>
+
+<p align="center">
+  <img src="assets/viewer.png" width="800" alt="图片查看器" />
+</p>
+
 ### 播放器
 
 - 原画无损 / HLS 双引擎
