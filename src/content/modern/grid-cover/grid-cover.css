@@ -301,7 +301,10 @@ html[data-m115-grid-badge-row] .file-grid-item[data-m115-row2-shift] > .group > 
   display: none !important;
 }
 
+/* 勾选框贴边：原生 inline 写了 8px，这里压到 4px（正好贴合卡片 4px 圆角不显悬空） */
 .file-grid-item > .group > div.absolute.z-20:not(.drag-handle) {
+  top: 4px !important;
+  left: 4px !important;
   background: transparent !important;
   backdrop-filter: none !important;
   z-index: 30 !important;
@@ -314,9 +317,10 @@ html[data-m115-grid-badge-row] .file-grid-item[data-m115-row2-shift] > .group > 
 
 /* 拖拽手柄已在网格视图隐藏（见 grid-hover-actions.css），右下角让给悬停删除按钮 */
 
+/* 星标折角贴右上角：原生图本身就是 19×19 的折角，顶到 0/0 并让卡片圆角裁切 */
 .file-grid-item > .group > div.flex.justify-center > div.relative > div.absolute[style*="icon_star_type"] {
-  top: 6px !important;
-  right: 6px !important;
+  top: 0 !important;
+  right: 0 !important;
   bottom: auto !important;
   left: auto !important;
   z-index: 25 !important;
