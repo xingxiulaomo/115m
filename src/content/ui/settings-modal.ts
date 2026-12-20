@@ -3,6 +3,12 @@ import {
   getSettings,
   updateSettings,
 } from '../../shared/settings'
+import {
+  PROJECT_REPO_LABEL,
+  PROJECT_REPO_URL,
+  PROJECT_TELEGRAM_LABEL,
+  PROJECT_TELEGRAM_URL,
+} from '../../shared/project-links'
 
 export const SETTINGS_MODAL_ID = 'm115-settings-modal'
 export const EXTENSION_VERSION = globalThis.chrome?.runtime?.getManifest?.()?.version || '2.0.6'
@@ -325,10 +331,12 @@ export function openSettingsModal(doc: Document, options?: SettingsModalOptions)
     const specs = doc.createElement('div')
     specs.className = 'm115-settings-about-specs'
 
-    const specRows = [
+    const specRows: Array<{ label: string, value: string, href?: string }> = [
       { label: '当前版本', value: `${EXTENSION_VERSION} (正式版)` },
       { label: '流媒体播放底座', value: '原生 HTML5 Video + hls.js（零框架直驱）' },
       { label: '高清大图查看器', value: '自研原生解耦架构 (零外部依赖)' },
+      { label: '开源地址', value: PROJECT_REPO_LABEL, href: PROJECT_REPO_URL },
+      { label: '电报交流群', value: PROJECT_TELEGRAM_LABEL, href: PROJECT_TELEGRAM_URL },
     ]
 
     specRows.forEach((row) => {
@@ -337,9 +345,15 @@ export function openSettingsModal(doc: Document, options?: SettingsModalOptions)
       const l = doc.createElement('span')
       l.className = 'm115-settings-spec-label'
       l.textContent = row.label
-      const v = doc.createElement('span')
-      v.className = 'm115-settings-spec-value'
+      // 有 href 的行渲染成链接，统一新标签页打开
+      const v = doc.createElement(row.href ? 'a' : 'span')
+      v.className = row.href ? 'm115-settings-spec-value m115-settings-link' : 'm115-settings-spec-value'
       v.textContent = row.value || ''
+      if (row.href) {
+        v.setAttribute('href', row.href)
+        v.setAttribute('target', '_blank')
+        v.setAttribute('rel', 'noopener noreferrer')
+      }
       r.appendChild(l)
       r.appendChild(v)
       specs.appendChild(r)

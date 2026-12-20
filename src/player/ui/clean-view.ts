@@ -8,6 +8,7 @@ import themeCss from './theme.css?inline'
 import { bufferedGradient } from './buffered-bar'
 import { Icons } from '../../shared/icons'
 import { escapeHtml } from '../../shared/utils'
+import { PROJECT_REPO_URL, PROJECT_TELEGRAM_URL } from '../../shared/project-links'
 import type { PlayerCore } from '../controller/player-core'
 import type { PlayerState } from '../state/player-state'
 import type { ContentState } from '../state/content-state'
@@ -464,6 +465,10 @@ export function mountCleanView(options: CleanViewOptions) {
         <p class="m115-v2-about-desc">为 115 网盘打造的沉浸式极简观影扩展<br>原生画质直连 · 纯净毛玻璃中控 · 现代化流媒体体验</p>
         <div class="m115-v2-about-meta">
           <div class="m115-v2-about-meta-item"><span>作者</span><b>老魔</b></div>
+        </div>
+        <div class="m115-v2-about-links">
+          <a class="m115-v2-about-link" href="${PROJECT_REPO_URL}" target="_blank" rel="noopener noreferrer">${Icons.ExternalLink()}开源地址</a>
+          <a class="m115-v2-about-link" href="${PROJECT_TELEGRAM_URL}" target="_blank" rel="noopener noreferrer">${Icons.ExternalLink()}电报交流群</a>
         </div>
         <p class="m115-v2-about-note">名称、图标与品牌视觉归作者所有；请勿以相近名称发布或冒充官方版本。</p>
       </div>

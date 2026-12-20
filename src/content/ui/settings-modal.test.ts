@@ -87,6 +87,21 @@ describe('settings-modal component', () => {
     expect(overlay?.querySelector('.m115-settings-about')).toBeTruthy()
   })
 
+  it('about pane exposes repo and telegram links opening in a new tab', () => {
+    openSettingsModal(document, { activeTab: 'about' })
+    const overlay = document.getElementById(SETTINGS_MODAL_ID)
+    const links = Array.from(overlay?.querySelectorAll<HTMLAnchorElement>('.m115-settings-about a.m115-settings-link') ?? [])
+
+    expect(links.map(link => link.href)).toEqual([
+      'https://github.com/xingxiulaomo/115m',
+      'https://t.me/+K3q3fNEPysBmYTk9',
+    ])
+    for (const link of links) {
+      expect(link.target).toBe('_blank')
+      expect(link.rel).toBe('noopener noreferrer')
+    }
+  })
+
   it('closes modal on close button click and closeSettingsModal', () => {
     openSettingsModal(document)
     expect(document.getElementById(SETTINGS_MODAL_ID)).toBeTruthy()

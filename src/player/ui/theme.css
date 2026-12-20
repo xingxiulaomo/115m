@@ -1956,6 +1956,36 @@
   text-align: left;
 }
 
+/* 关于卡片里的对外链接：开源仓库 / 电报群 */
+.m115-v2-about-links {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+}
+
+.m115-v2-about-link {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: hsl(210, 42%, 72%);
+  text-decoration: none;
+  background: hsla(210, 42%, 72%, 0.1);
+  border: 1px solid hsla(210, 42%, 72%, 0.22);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.m115-v2-about-link:hover {
+  color: rgba(255, 255, 255, 0.95);
+  background: hsla(210, 42%, 72%, 0.2);
+  border-color: hsla(210, 42%, 72%, 0.4);
+}
+
 /* ────────────────────────────────────────────────────────
    8. 画面长按极速快进 HUD 指示器 (Speed HUD)
    ──────────────────────────────────────────────────────── */
