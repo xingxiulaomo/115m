@@ -4,7 +4,7 @@
  * 115 网格卡片自带的悬浮操作栏是 5 颗 14px 纯图标（下载/分享/移动/重命名/更多），
  * 删除藏在「更多」悬浮下拉里；列表模式悬浮菜单有明确文字的按钮，删除更直接。
  *
- * 这里在每张卡片的封面区左下角补一颗「删除」胶囊（与右下角「解压」同规格），
+ * 删除按钮挂在封面区右下角的磨砂操作胶囊里（与解压共用一个容器），
  * 点击不自己调删除接口，而是经后台 MAIN world 调卡片 fiber 上的原生
  * `handlers.on_delete([file])` —— 弹出 115 自己的删除确认框（30 天回收站可恢复），
  * 确认后的删除与列表刷新全部由 115 原生链路完成。
@@ -17,19 +17,18 @@
  * 截停 click / pointerdown / mousedown，不会被「单击打开」代理成双击打开卡片。
  */
 
-import quickDeleteCss from './grid-quick-delete.css?inline'
 import { subscribeModernDom, type ModernDomSubscription } from './dom-observer-bus'
+import { acquireGridHoverActionsStyle, getGridActionsContainer } from './grid-hover-actions'
 import { showUnarchiveToast } from './unarchive-core'
 import type { GridCardActionRequest, GridCardActionResponse } from '../../shared/messages'
 
 export const GRID_DELETE_ATTR = 'data-m115-grid-delete'
 export const GRID_DELETE_CLASS = 'm115-grid-delete'
-export const GRID_DELETE_STYLE_ID = 'm115-grid-delete-css'
 
 const CARD_SELECTOR = '.file-grid-item'
 const GROUP_SELECTOR = ':scope > .group'
 const COVER_SELECTOR = ':scope > .flex.justify-center'
-const BUTTON_SELECTOR = `:scope > [${GRID_DELETE_ATTR}]`
+const BUTTON_SELECTOR = `[${GRID_DELETE_ATTR}]`
 
 export type GridCardActionRunner = (
   request: GridCardActionRequest,
@@ -82,7 +81,9 @@ export function decorateGridDeleteButton(card: HTMLElement, doc: Document = docu
   path.setAttribute('d', 'M18 5v2h-2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7H2V5zm-4 2H6v9h8zM7 2h6v2H7z')
   svg.appendChild(path)
   button.appendChild(svg)
-  cover.appendChild(button)
+  // 与解压按钮共用磨砂胶囊；删除追加到最后，始终位于最右
+  const container = getGridActionsContainer(cover, doc)
+  container.appendChild(button)
   return true
 }
 
@@ -105,17 +106,9 @@ export function initModernGridQuickDelete(
   let disposed = false
   let running = false
   let domSub: ModernDomSubscription | null = null
-  let styleEl: HTMLStyleElement | null = null
   let lastFileId = ''
   let lastClickAt = 0
-
-  const ensureStyle = () => {
-    if (styleEl || doc.getElementById(GRID_DELETE_STYLE_ID)) return
-    styleEl = doc.createElement('style')
-    styleEl.id = GRID_DELETE_STYLE_ID
-    styleEl.textContent = quickDeleteCss
-    ;(doc.head ?? doc.documentElement)?.appendChild(styleEl)
-  }
+  const releaseStyle = acquireGridHoverActionsStyle(doc)
 
   const decorateAll = () => {
     if (disposed) return
@@ -168,7 +161,6 @@ export function initModernGridQuickDelete(
   const start = () => {
     if (running) return
     running = true
-    ensureStyle()
     decorateAll()
     domSub = subscribeModernDom(doc, () => decorateAll())
     domSub.schedule()
@@ -186,8 +178,7 @@ export function initModernGridQuickDelete(
     doc.removeEventListener('mousedown', stopPress, true)
     doc.removeEventListener('pointerdown', stopPress, true)
     for (const button of doc.querySelectorAll(`[${GRID_DELETE_ATTR}]`)) button.remove()
-    styleEl?.remove()
-    styleEl = null
+    releaseStyle()
   }
 
   start()

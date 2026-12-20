@@ -22,7 +22,6 @@ import {
   getNodeFileName,
   isArchiveNode,
   showUnarchiveToast,
-  UNARCHIVE_ICON_PATH,
   type UnarchiveRuntime,
 } from './unarchive-core'
 
@@ -39,7 +38,7 @@ const BATCH_BAR_SELECTOR = 'div.absolute.top-0.left-0.right-0.bg-white, div.abso
 const CHECKED_BOX_SELECTOR = '.file-list-item input[type="checkbox"]:checked, .file-grid-item input[type="checkbox"]:checked'
 
 /** 解压图标（lucide package-open，线条与原生菜单图标同一套语言） */
-export const UNARCHIVE_ICON = `<path fill="currentColor" d="${UNARCHIVE_ICON_PATH}"/>`
+export const UNARCHIVE_ICON = '<path fill="currentColor" d="M12 3 4 7v10l8 4 8-4V7l-8-4Zm6.5 5.2-6 3-6-3L12 5.3l6.5 2.9ZM6 13.2l5 2.5v4l-5-2.5v-4Zm7 6.5v-4l5-2.5v4l-5 2.5Z"/>'
 
 // ---------------------------------------------------------------------------
 // 兼容旧出口：压缩包判定与 Toast 已挪进 unarchive-core（列表 / 网格共用一套）

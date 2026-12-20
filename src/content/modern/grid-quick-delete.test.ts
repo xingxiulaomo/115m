@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./grid-quick-delete.css?inline', () => ({ default: '/* grid quick delete css */' }))
+vi.mock('./grid-hover-actions.css?inline', () => ({ default: '/* grid hover actions css */' }))
 
 import {
   decorateGridDeleteButton,
   GRID_DELETE_ATTR,
   GRID_DELETE_CLASS,
-  GRID_DELETE_STYLE_ID,
   initModernGridQuickDelete,
 } from './grid-quick-delete'
+import { GRID_ACTIONS_ATTR, GRID_HOVER_ACTIONS_STYLE_ID } from './grid-hover-actions'
 import { initModernGridOpen } from './grid-open'
 import { resetModernSettings, updateModernSettings } from './settings'
 
@@ -52,11 +52,11 @@ function click(el: Element): boolean {
 describe('网格卡片悬停快捷删除', () => {
   afterEach(() => {
     document.body.innerHTML = ''
-    document.head.querySelector(`#${GRID_DELETE_STYLE_ID}`)?.remove()
+    document.head.querySelector(`#${GRID_HOVER_ACTIONS_STYLE_ID}`)?.remove()
     resetModernSettings()
   })
 
-  it('在封面区左下角注入「删除」胶囊，而不是文字区', () => {
+  it('注入封面区的悬停操作胶囊（而不是文字区）', () => {
     const { card, cover } = mountCard('f1')
     expect(decorateGridDeleteButton(card)).toBe(true)
 
@@ -66,7 +66,8 @@ describe('网格卡片悬停快捷删除', () => {
     expect(button.title).toBe('删除')
     expect(button.querySelector('svg path')?.getAttribute('d')).toBe('M18 5v2h-2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7H2V5zm-4 2H6v9h8zM7 2h6v2H7z')
     expect(button.classList.contains(GRID_DELETE_CLASS)).toBe(true)
-    expect(button.parentElement).toBe(cover)
+    expect(button.parentElement?.hasAttribute(GRID_ACTIONS_ATTR)).toBe(true)
+    expect(button.parentElement?.parentElement).toBe(cover)
     expect(button.closest('.text-center')).toBeNull()
   })
 
@@ -84,7 +85,7 @@ describe('网格卡片悬停快捷删除', () => {
     const off = initModernGridQuickDelete(document, { runAction })
     try {
       expect(document.querySelectorAll(BTN)).toHaveLength(2)
-      expect(document.getElementById(GRID_DELETE_STYLE_ID)).not.toBeNull()
+      expect(document.getElementById(GRID_HOVER_ACTIONS_STYLE_ID)).not.toBeNull()
     }
     finally {
       off()
@@ -155,6 +156,6 @@ describe('网格卡片悬停快捷删除', () => {
     off()
 
     expect(document.querySelector(BTN)).toBeNull()
-    expect(document.getElementById(GRID_DELETE_STYLE_ID)).toBeNull()
+    expect(document.getElementById(GRID_HOVER_ACTIONS_STYLE_ID)).toBeNull()
   })
 })

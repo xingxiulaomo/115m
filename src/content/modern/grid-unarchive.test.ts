@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { decorateGridCard, GRID_UNARCHIVE_CSS, initModernGridUnarchive } from './grid-unarchive'
+
+vi.mock('./grid-hover-actions.css?inline', () => ({ default: '/* grid hover actions css */' }))
+
+import { decorateGridCard, initModernGridUnarchive } from './grid-unarchive'
+import { decorateGridDeleteButton, GRID_DELETE_ATTR } from './grid-quick-delete'
+import { GRID_ACTIONS_ATTR, GRID_HOVER_ACTIONS_CSS } from './grid-hover-actions'
 import { initModernGridOpen } from './grid-open'
 import { resetModernSettings, updateModernSettings } from './settings'
 
@@ -65,7 +70,7 @@ describe('网格解压按钮：只给压缩包', () => {
   })
 
   it('注入的 CSS 不得含 :scope（样式表里 :scope 等于 :root，拼进去整份规则失效）', () => {
-    expect(GRID_UNARCHIVE_CSS).not.toContain(':scope')
+    expect(GRID_HOVER_ACTIONS_CSS).not.toContain(':scope')
   })
 
   it('普通文件 / 视频 / 图片 / 文件夹一律不插', () => {
@@ -76,13 +81,28 @@ describe('网格解压按钮：只给压缩包', () => {
     }
   })
 
-  it('按钮挂在封面区（文字区上沿之上），不压名字与大小', () => {
-    const { card } = mountCard('archive')
+  it('按钮挂在封面区的操作胶囊里（文字区上沿之上），不压名字与大小', () => {
+    const { card, cover } = mountCard('archive')
     decorateGridCard(card)
     const button = card.querySelector(BTN) as HTMLElement
-    // 直接父节点必须是封面区，而不是 .group 或文字区
-    expect(button.parentElement?.classList.contains('justify-center')).toBe(true)
+    expect(button.parentElement?.hasAttribute(GRID_ACTIONS_ATTR)).toBe(true)
+    expect(button.parentElement?.parentElement).toBe(cover)
     expect(button.closest('.text-center')).toBeNull()
+    // 图标取 115 原生「更多 → 文件筛选 → 压缩包」同款 14×14 图标
+    expect(button.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 14 14')
+    expect(button.querySelector('svg path')?.getAttribute('d')).toContain('M5.156 1c.28 0')
+  })
+
+  it('与删除按钮共用同一颗操作胶囊：解压在左、删除在右', () => {
+    const { card } = mountCard('archive')
+    decorateGridCard(card)
+    decorateGridDeleteButton(card)
+
+    const container = card.querySelector(`[${GRID_ACTIONS_ATTR}]`) as HTMLElement
+    expect(container).not.toBeNull()
+    expect(Array.from(container.children).map(el => el.tagName)).toEqual(['BUTTON', 'BUTTON'])
+    expect(container.children[0].hasAttribute('data-m115-grid-unarchive')).toBe(true)
+    expect(container.children[1].hasAttribute(GRID_DELETE_ATTR)).toBe(true)
   })
 
   it('幂等：同一张卡重复调和不再重复插入', () => {

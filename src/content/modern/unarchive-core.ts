@@ -28,9 +28,6 @@ import { isArchiveFileName } from '../../shared/archive'
 import { getModernSettings } from './settings'
 import { readPlaylistCid, type FidMapLoader } from './list-fid-map'
 
-/** 解压动作图标路径（24×24，开箱/包裹形，列表悬浮菜单与网格悬停按钮共用） */
-export const UNARCHIVE_ICON_PATH = 'M12 3 4 7v10l8 4 8-4V7l-8-4Zm6.5 5.2-6 3-6-3L12 5.3l6.5 2.9ZM6 13.2l5 2.5v4l-5-2.5v-4Zm7 6.5v-4l5-2.5v4l-5 2.5Z'
-
 // ---------------------------------------------------------------------------
 // 任务记录：pickCode → 上次提交的云端解压任务
 //

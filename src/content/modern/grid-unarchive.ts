@@ -34,10 +34,10 @@
 
 import type { FidMapLoader } from './list-fid-map'
 import { subscribeModernDom, type ModernDomSubscription } from './dom-observer-bus'
+import { acquireGridHoverActionsStyle, getGridActionsContainer } from './grid-hover-actions'
 import {
   acquireUnarchiveRuntime,
   isArchiveNode,
-  UNARCHIVE_ICON_PATH,
   type UnarchiveRuntime,
 } from './unarchive-core'
 
@@ -47,72 +47,14 @@ export const GRID_UNARCHIVE_CLASS = 'm115-grid-unarchive'
 const CARD_SELECTOR = '.file-grid-item'
 /** 封面区：`.group` 里包住缩略图/图标的那一层，它的底边就是文字区上沿 */
 const COVER_SELECTOR = ':scope > .flex.justify-center'
-/** CSS 用：不带 `:scope`。样式表里 `:scope` 等于 `:root`，拼进去整份规则全废 */
-const COVER_CSS = '.flex.justify-center'
 const GROUP_SELECTOR = ':scope > .group'
-/** 在 group 里找按钮：`:scope` 只能出现一次，不能拿 COVER_SELECTOR 再拼一层 */
-const BUTTON_SELECTOR = `:scope > .flex.justify-center > [${BTN_ATTR}]`
-const STYLE_ID = 'm115-grid-unarchive-css'
+const BUTTON_SELECTOR = `[${BTN_ATTR}]`
 
-export const GRID_UNARCHIVE_CSS = `
-  .file-grid-item > .group > ${COVER_CSS} {
-    position: relative;
-  }
-  /* 与悬停删除同款的 26px 磨砂方形图标按钮（轻微圆角）：放在封面左下，删除按钮占右侧 */
-  .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}] {
-    position: absolute;
-    left: 6px;
-    bottom: 6px;
-    z-index: 35;
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 26px !important;
-    height: 26px !important;
-    margin: 0;
-    /* 115 全局 button 重置带 3 个 ID 级权重，视觉属性必须 !important 才不被盖掉 */
-    padding: 0 !important;
-    border: 1px solid rgb(15 23 42 / 8%) !important;
-    border-radius: 6px !important;
-    background: rgb(255 255 255 / 92%) !important;
-    color: #2777f8 !important;
-    line-height: 0;
-    cursor: pointer;
-    box-shadow: 0 2px 6px rgb(15 23 42 / 16%);
-    backdrop-filter: blur(6px);
-    opacity: 0;
-    transform: translateY(3px) scale(.94);
-    pointer-events: none;
-    transition: opacity .16s ease, transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
-  }
-  .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}] > svg {
-    width: 14px;
-    height: 14px;
-    display: block;
-    pointer-events: none;
-  }
-  /* 悬停卡片 / 键盘聚焦 / 按钮自身聚焦时浮现 */
-  .file-grid-item > .group:hover > ${COVER_CSS} > [${BTN_ATTR}],
-  .file-grid-item > .group:focus-within > ${COVER_CSS} > [${BTN_ATTR}],
-  .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}]:focus-visible {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-  }
-  .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}]:hover {
-    background: #eff6ff !important;
-    border-color: rgb(39 119 248 / 28%) !important;
-    box-shadow: 0 3px 9px rgb(15 23 42 / 20%);
-  }
-  /* 卡片被勾选（批量操作中）时按钮退场，不抢勾选态 */
-  .file-grid-item > .group:has(input[type="checkbox"]:checked) > ${COVER_CSS} > [${BTN_ATTR}] {
-    display: none;
-  }
-  /* 拖拽中让位：别抢手势 */
-  .file-grid-item > .group:has(> .drag-handle:active) > ${COVER_CSS} > [${BTN_ATTR}] {
-    display: none;
-  }
-`
+/**
+ * 解压图标：直接取 115 原生「更多 → 文件筛选 → 压缩包」同一枚图标
+ * （/icons/file-more-options/file_filter_zip.svg，14×14 带拉链文件夹轮廓）
+ */
+const GRID_UNARCHIVE_ICON_PATH = 'M5.156 1c.28 0 .715.175.805.397l.411.974h4.872c.97 0 1.756.738 1.756 1.648v7.334c0 .91-.786 1.647-1.756 1.647H2.756C1.786 13 1 12.262 1 11.353V1.798C1 1.333 1.428 1 1.988 1zM10 9.143h-.857a.43.43 0 0 0-.429.428v1.286c0 .237.192.429.429.429H10a.43.43 0 0 0 .429-.429V9.571A.43.43 0 0 0 10 9.143M10.422 7h-.415a.434.434 0 0 0-.436.426v.406c0 .229.195.425.436.425h.415c.234 0 .435-.19.435-.425v-.406A.434.434 0 0 0 10.422 7M9.136 5.286h-.415a.434.434 0 0 0-.435.425v.406c0 .23.195.426.435.426h.415c.235 0 .435-.19.435-.426v-.406a.434.434 0 0 0-.435-.425m1.286-1.715h-.415a.434.434 0 0 0-.436.426v.406c0 .23.195.426.436.426h.415a.435.435 0 0 0 .435-.426v-.406a.434.434 0 0 0-.435-.426'
 
 /** 每张卡片注入状态（虚拟列表复用节点时靠它判断要不要补） */
 const injectedCards = new WeakSet<HTMLElement>()
@@ -152,18 +94,20 @@ export function decorateGridCard(card: HTMLElement, doc: Document = document): b
   button.title = '解压到同名文件夹'
   button.setAttribute('aria-label', '解压到同名文件夹')
 
-  // 与列表悬浮菜单「解压」同一枚包裹图标（不采用原生云解压图标：它和下载图标完全相同）
   const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('viewBox', '0 0 14 14')
   svg.setAttribute('fill', 'none')
   svg.setAttribute('aria-hidden', 'true')
   const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
   path.setAttribute('fill', 'currentColor')
-  path.setAttribute('d', UNARCHIVE_ICON_PATH)
+  path.setAttribute('fill-rule', 'evenodd')
+  path.setAttribute('d', GRID_UNARCHIVE_ICON_PATH)
   svg.appendChild(path)
   button.appendChild(svg)
 
-  cover.appendChild(button)
+  // 与删除按钮共用封面右下角的磨砂胶囊；解压插到最左，删除保持在最右
+  const container = getGridActionsContainer(cover, doc)
+  container.insertBefore(button, container.firstElementChild)
   injectedCards.add(card)
   return true
 }
@@ -187,15 +131,7 @@ export function initModernGridUnarchive(
   let disposed = false
   let running = false
   let domSub: ModernDomSubscription | null = null
-  let styleEl: HTMLStyleElement | null = null
-
-  const ensureStyle = () => {
-    if (doc.getElementById(STYLE_ID)) return
-    styleEl = doc.createElement('style')
-    styleEl.id = STYLE_ID
-    styleEl.textContent = GRID_UNARCHIVE_CSS
-    ;(doc.head ?? doc.documentElement)?.appendChild(styleEl)
-  }
+  const releaseStyle = acquireGridHoverActionsStyle(doc)
 
   const decorateAll = () => {
     if (disposed) return
@@ -230,7 +166,6 @@ export function initModernGridUnarchive(
   const start = () => {
     if (running) return
     running = true
-    ensureStyle()
     decorateAll()
     domSub = subscribeModernDom(doc, () => decorateAll())
     domSub.schedule()
@@ -248,8 +183,7 @@ export function initModernGridUnarchive(
     doc.removeEventListener('mousedown', stopPress, true)
     doc.removeEventListener('pointerdown', stopPress, true)
     for (const button of doc.querySelectorAll(`[${BTN_ATTR}]`)) button.remove()
-    styleEl?.remove()
-    styleEl = null
+    releaseStyle()
     runtime.dispose()
   }
 
