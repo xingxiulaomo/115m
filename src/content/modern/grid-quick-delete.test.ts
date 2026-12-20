@@ -62,7 +62,7 @@ describe('网格卡片悬停快捷删除', () => {
 
     const button = card.querySelector(BTN) as HTMLElement
     expect(button).not.toBeNull()
-    expect(button.textContent).toBe('删除')
+    expect(button.textContent).toBe('删')
     expect(button.classList.contains(GRID_DELETE_CLASS)).toBe(true)
     expect(button.parentElement).toBe(cover)
     expect(button.closest('.text-center')).toBeNull()

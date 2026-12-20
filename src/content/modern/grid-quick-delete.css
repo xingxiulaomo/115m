@@ -4,8 +4,8 @@
  * 115 的全局按钮重置选择器带 3 个 ID 级权重（button:not(#\#):not(#\#):not(#\#)），
  * 会覆盖普通类选择器写的 padding / border / background —— 必须用 !important 才能保住样式。
  *
- * 视觉：26px 磨砂白圆形图标按钮（与左下角「解压」同款），细线垃圾桶图标 + 柔和阴影，
- * 悬停卡片时轻巧浮现；位于封面右下角，视频卡片自动上移一行避开右下角时长/进度角标。
+ * 视觉：26px 磨砂白方形单字按钮（轻微圆角，与左下角「解」同款），中间一个「删」字，
+ * 柔和阴影，悬停卡片时轻巧浮现；位于封面右下角，视频卡片自动上移一行避开右下角时长/进度角标。
  * 显隐：悬停 / 键盘聚焦卡片时浮现；多选勾选态与拖拽中隐藏，避免与批量操作打架。
  */
 
@@ -27,11 +27,14 @@
   margin: 0;
   padding: 0 !important;
   border: 1px solid rgb(15 23 42 / 8%) !important;
-  border-radius: 999px !important;
+  border-radius: 6px !important;
   background: rgb(255 255 255 / 92%) !important;
-  color: #dc2626 !important;
-  -webkit-text-fill-color: #dc2626 !important;
-  line-height: 0;
+  color: #f43f5e !important;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
   cursor: pointer;
   box-shadow: 0 2px 6px rgb(15 23 42 / 16%);
   backdrop-filter: blur(6px);
@@ -39,26 +42,6 @@
   transform: translateY(3px) scale(.94);
   pointer-events: none;
   transition: opacity .16s ease, transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
-}
-
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-delete] > svg {
-  width: 13px;
-  height: 13px;
-  display: block;
-  pointer-events: none;
-}
-
-/* 图标按钮的视觉隐藏文字：保留可访问名称与 textContent，不占视觉空间 */
-.m115-grid-action-label {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0 0 0 0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
 }
 
 /* 视频卡片右下角是时长 + 观看进度角标：删除按钮上移一行，别压住角标 */
@@ -75,8 +58,8 @@
 }
 
 .file-grid-item > .group > .flex.justify-center > [data-m115-grid-delete]:hover {
-  background: #fef2f2 !important;
-  border-color: rgb(220 38 38 / 28%) !important;
+  background: #fff1f2 !important;
+  border-color: rgb(244 63 94 / 26%) !important;
   box-shadow: 0 3px 9px rgb(15 23 42 / 20%);
 }
 
