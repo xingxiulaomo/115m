@@ -53,6 +53,8 @@
   max-height: none;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* 切标签时由 JS 在旧/新高度之间过渡，避免面板硬跳 */
+  transition: height 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .m115-settings-pane {
@@ -555,7 +557,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   font-size: 12.5px;
   border-bottom: 1px solid var(--m-surface-3);
 }
@@ -605,6 +607,24 @@
   border-color: rgba(37, 99, 235, 0.3);
   color: var(--m-accent) !important;
   -webkit-text-fill-color: var(--m-accent) !important;
+}
+
+.m115-about-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m115-about-link-arrow {
+  display: inline-flex;
+  color: var(--m-text-3);
+  transition: color 0.12s ease;
+}
+
+.m115-about-link:hover .m115-about-link-arrow,
+.m115-about-link:visited:hover .m115-about-link-arrow {
+  color: var(--m-accent);
 }
 
 .m115-about-link-label {

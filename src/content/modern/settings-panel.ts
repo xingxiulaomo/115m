@@ -28,11 +28,10 @@ import {
 } from './settings'
 import {
   EXTENSION_VERSION,
-  PROJECT_REPO_LABEL,
   PROJECT_REPO_URL,
-  PROJECT_TELEGRAM_LABEL,
   PROJECT_TELEGRAM_URL,
 } from '../../shared/project-info'
+import { Icons } from '../../shared/icons'
 
 /** 固定基座：永远置顶、不可关闭、不可拖动 */
 const PINNED_ID = 'wangpan'
@@ -374,7 +373,6 @@ export function renderModernAboutPane(doc: Document, container: HTMLElement) {
   const specs = doc.createElement('div')
   specs.className = 'm115-about-specs'
   const specRows = [
-    { label: '当前版本', value: `${EXTENSION_VERSION} (正式版)` },
     { label: '流媒体播放底座', value: '原生 HTML5 Video + hls.js' },
     { label: '高清大图查看器', value: '自研原生解耦架构（零外部依赖）' },
     { label: '作者', value: '老魔' },
@@ -393,7 +391,7 @@ export function renderModernAboutPane(doc: Document, container: HTMLElement) {
     specs.appendChild(r)
   }
 
-  /** 一格里两行：名称 + 实际地址，点击整格新标签页打开 */
+  /** 一格里两行：名称 + 域名，右上角外链箭头，点击整格新标签页打开 */
   const makeLink = (label: string, shortUrl: string, url: string) => {
     const link = doc.createElement('a')
     link.className = 'm115-about-link'
@@ -401,23 +399,33 @@ export function renderModernAboutPane(doc: Document, container: HTMLElement) {
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
 
+    const head = doc.createElement('span')
+    head.className = 'm115-about-link-head'
+
     const linkLabel = doc.createElement('span')
     linkLabel.className = 'm115-about-link-label'
     linkLabel.textContent = label
+
+    const arrow = doc.createElement('span')
+    arrow.className = 'm115-about-link-arrow'
+    arrow.innerHTML = Icons.ExternalLink()
+
+    head.appendChild(linkLabel)
+    head.appendChild(arrow)
 
     const linkUrl = doc.createElement('span')
     linkUrl.className = 'm115-about-link-url'
     linkUrl.textContent = shortUrl
 
-    link.appendChild(linkLabel)
+    link.appendChild(head)
     link.appendChild(linkUrl)
     return link
   }
 
   const links = doc.createElement('div')
   links.className = 'm115-about-links'
-  links.appendChild(makeLink('开源地址', PROJECT_REPO_LABEL, PROJECT_REPO_URL))
-  links.appendChild(makeLink('电报交流群', PROJECT_TELEGRAM_LABEL, PROJECT_TELEGRAM_URL))
+  links.appendChild(makeLink('开源地址', 'github.com', PROJECT_REPO_URL))
+  links.appendChild(makeLink('电报交流群', 't.me', PROJECT_TELEGRAM_URL))
 
   card.appendChild(hero)
   card.appendChild(desc)
@@ -437,8 +445,8 @@ export interface ModernSettingsTab {
 /**
  * 新版设置面板根容器：顶部标签页 + 内容区
  *
- * 内容区给固定最小高度，切换标签时面板不会跳尺寸
- * （旧版面板曾因切标签导致窗口高度跳变，这里从结构上规避）。
+ * 内容区按当前标签的自然高度展示，切换时用高度过渡动画衔接，
+ * 避免高度硬跳，同时不再为「防止跳尺寸」长期锁高、留下大块空白。
  */
 export function renderModernSettings(doc: Document, container: HTMLElement) {
   container.replaceChildren()
@@ -461,8 +469,27 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
   ]
 
   const tabEls = new Map<string, HTMLElement>()
-  /** 已出现过的最大内容高度：切标签时只增不减，面板不跳尺寸 */
-  let lockedHeight = 0
+
+  /**
+   * 切标签时的平滑过渡：量出旧高度 → 换内容 → 从旧高度过渡到新高度 → 复原 auto。
+   * 首次渲染（面板还没进文档）无法测量，直接按内容展示。
+   */
+  const animateHeight = (from: number) => {
+    if (!body.isConnected || from <= 0) return
+    const to = body.offsetHeight
+    if (to === from) return
+
+    body.style.height = `${from}px`
+    // 强制一次回流，确保过渡起点生效
+    void body.offsetHeight
+    body.style.height = `${to}px`
+
+    const done = () => {
+      body.style.height = ''
+      body.removeEventListener('transitionend', done)
+    }
+    body.addEventListener('transitionend', done)
+  }
 
   const show = (id: string) => {
     for (const [key, el] of tabEls) {
@@ -470,26 +497,13 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
       el.classList.toggle('is-active', active)
       el.setAttribute('aria-selected', String(active))
     }
+
+    const previousHeight = body.isConnected ? body.offsetHeight : 0
+    // 先解绑上一次过渡可能残留的固定高度，量到的才是新内容的自然高度
+    body.style.height = ''
     body.replaceChildren()
     items.find(item => item.id === id)?.render()
-
-    // 内容不同高的标签之间切换，面板高度会跳；锁到当前最大值即可。
-    // 首次渲染时面板还没进文档（openModalShell 先 render 再 append），量不到高度，
-    // 所以连接后放到下一帧再量。
-    const lockHeight = () => {
-      const height = body.offsetHeight
-      if (height > lockedHeight) {
-        lockedHeight = height
-        body.style.minHeight = `${height}px`
-      }
-    }
-    if (body.isConnected) {
-      lockHeight()
-    }
-    else {
-      const raf = doc.defaultView?.requestAnimationFrame ?? ((cb: () => void) => setTimeout(cb, 16))
-      raf(lockHeight)
-    }
+    animateHeight(previousHeight)
   }
 
   for (const item of items) {

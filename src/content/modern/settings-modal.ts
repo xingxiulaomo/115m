@@ -20,7 +20,7 @@ export function injectModernPanelCss(doc: Document = document) {
  * 打开新版设置面板
  *
  * 两块内容分标签页：「侧栏导航」（拖拽排序）与「功能开关」（行为开关）。
- * 内容区给固定最小高度，切标签不跳尺寸。
+ * 内容区按当前标签自然高度展示，切换时平滑过渡。
  */
 export function openModernSettingsPanel(doc: Document = document) {
   injectModernPanelCss(doc)
