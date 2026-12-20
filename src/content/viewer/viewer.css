@@ -198,25 +198,28 @@ html.m115-viewer-locked div[class^="fp-"] {
   justify-content: center;
 }
 
-/* 右下角删除键 (完全对齐播放器三联删除微胶囊：高度24px，11px字，悬停珊瑚红极光) */
+/*
+ * 右下角删除键
+ *
+ * 与右上角关闭钮同款 28×28 晶体方形（9px 圆角、暗色玻璃底 + 发丝描边、纯图标），
+ * 平时低调灰白、悬停变珊瑚红；不再做「图标+删除文字」的紧凑胶囊——
+ * 11px 文字塞进 24px 高度里会显得拥挤，且和查看器其他纯图标控件不统一。
+ */
 .m115-viewer-frame-delete {
   position: absolute;
   right: 24px;
   bottom: 84px;
   z-index: 1060;
-  height: 24px;
-  padding: 0 9px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  border-radius: var(--m115-radius-btn);
+  border-radius: 9px;
   background: rgba(17, 17, 19, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.25px;
+  color: rgba(255, 255, 255, 0.78);
   cursor: pointer;
   opacity: 0; /* 平时完全隐匿，零遮挡观图 */
   pointer-events: none;
@@ -224,8 +227,7 @@ html.m115-viewer-locked div[class^="fp-"] {
   -webkit-backdrop-filter: var(--m115-glass-blur);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), var(--m115-inset-highlight);
   user-select: none;
-  overflow: hidden;
-  transition: opacity var(--m115-duration-normal) var(--m115-ease-out), background-color var(--m115-duration-normal) var(--m115-ease-out), border-color var(--m115-duration-normal) var(--m115-ease-out), color var(--m115-duration-normal) var(--m115-ease-out), transform var(--m115-duration-normal) var(--m115-ease-out), bottom var(--m115-duration-normal) var(--m115-ease-out);
+  transition: opacity var(--m115-duration-normal) var(--m115-ease-out), background-color var(--m115-duration-fast) ease, border-color var(--m115-duration-fast) ease, color var(--m115-duration-fast) ease, transform var(--m115-duration-fast) ease, bottom var(--m115-duration-normal) var(--m115-ease-out);
 }
 
 /* 胶卷条收起时位置下移，贴紧底部安全区 */
@@ -236,55 +238,31 @@ html.m115-viewer-locked div[class^="fp-"] {
 /* 鼠标悬停在画面时优雅浮现 */
 .m115-viewer:hover .m115-viewer-frame-delete,
 .m115-viewer-frame-delete:focus-visible {
-  opacity: 0.75;
+  opacity: 0.72;
   pointer-events: auto;
 }
 
 .m115-viewer-frame-delete svg {
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
   stroke: currentColor;
-  stroke-width: 1.6px;
+  stroke-width: 1.7px;
   flex: 0 0 auto;
-  transition: transform var(--m115-duration-fast) ease, color var(--m115-duration-fast) ease;
-}
-
-/* 播放器三联删除特调珊瑚红地平线微光 */
-.m115-viewer-frame-delete::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: linear-gradient(
-    0deg,
-    #ffffff,
-    #f87171,
-    rgba(248, 113, 113, 0.5),
-    12%,
-    transparent
-  );
-  opacity: 0;
-  transition: opacity var(--m115-duration-normal) var(--m115-ease-out);
+  transition: color var(--m115-duration-fast) ease;
 }
 
 .m115-viewer-frame-delete:hover {
   opacity: 1 !important;
-  background: rgba(248, 113, 113, 0.12);
+  background: rgba(248, 113, 113, 0.14);
   color: #f87171;
-  border-color: rgba(248, 113, 113, 0.35);
-  box-shadow: 0 4px 18px rgba(248, 113, 113, 0.2);
-  transform: translateY(-0.5px);
+  border-color: rgba(248, 113, 113, 0.42);
+  box-shadow: 0 4px 16px rgba(248, 113, 113, 0.16), var(--m115-inset-highlight);
+  transform: translateY(-0.5px) scale(1.04);
   pointer-events: auto;
 }
 
-.m115-viewer-frame-delete:hover::after {
-  opacity: 0.95;
-}
-
 .m115-viewer-frame-delete:hover svg {
-  color: #f87171;
-  filter: drop-shadow(0 0 3px rgba(248, 113, 113, 0.6));
+  filter: drop-shadow(0 0 3px rgba(248, 113, 113, 0.45));
 }
 
 .m115-viewer-frame.is-zoomed {
@@ -707,8 +685,8 @@ html.m115-viewer-locked div[class^="fp-"] {
 }
 
 .m115-viewer .m115-viewer-frame-delete:hover {
-  background: rgba(248, 113, 113, 0.12) !important;
-  border-color: rgba(248, 113, 113, 0.35) !important;
+  background: rgba(248, 113, 113, 0.14) !important;
+  border-color: rgba(248, 113, 113, 0.42) !important;
 }
 
 .m115-viewer .m115-viewer-thumbs-toggle {
