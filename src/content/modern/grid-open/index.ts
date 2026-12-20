@@ -94,6 +94,7 @@ export const GRID_OPEN_PASS_SELECTOR = [
   '[style*="icon_remarks"]',
   '.m115-grid-unarchive',
   '.m115-grid-delete',
+  '.m115-grid-move',
   GRID_OPEN_MENU_SELECTOR,
 ].join(', ')
 

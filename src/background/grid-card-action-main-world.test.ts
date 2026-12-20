@@ -59,6 +59,18 @@ describe('runGridCardActionIn115MainWorld', () => {
     expect(onDelete).toHaveBeenCalledWith([file])
   })
 
+  it('move：找到对应卡片的原生 handlers.on_move 并以数组调用', () => {
+    const file = { fid: 'f1', n: 'a.jpg' }
+    const onMove = vi.fn()
+    mountCard('f1', { file, handlers: { on_move: onMove } })
+
+    const res = runGridCardActionIn115MainWorld({ action: 'move', fileId: 'f1' })
+
+    expect(res).toEqual({ ok: true })
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenCalledWith([file])
+  })
+
   it('多张卡片时只命中 data-file-id 对应的那一张', () => {
     const file1 = { fid: 'f1' }
     const file2 = { fid: 'f2' }
@@ -88,6 +100,10 @@ describe('runGridCardActionIn115MainWorld', () => {
     const res = runGridCardActionIn115MainWorld({ action: 'delete', fileId: 'f1' })
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error).toMatch(/不支持删除/)
+
+    const moveRes = runGridCardActionIn115MainWorld({ action: 'move', fileId: 'f1' })
+    expect(moveRes.ok).toBe(false)
+    if (!moveRes.ok) expect(moveRes.error).toMatch(/不支持移动/)
   })
 
   it('卡片没有 fiber 状态时返回失败而不是抛错', () => {

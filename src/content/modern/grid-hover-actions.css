@@ -87,7 +87,8 @@
   margin-left: auto;
 }
 
-.file-grid-item > .group > [data-m115-grid-actions] > [data-m115-grid-unarchive]:hover {
+.file-grid-item > .group > [data-m115-grid-actions] > [data-m115-grid-unarchive]:hover,
+.file-grid-item > .group > [data-m115-grid-actions] > [data-m115-grid-move]:hover {
   color: #2777f8 !important;
   background: rgb(39 119 248 / 8%) !important;
 }

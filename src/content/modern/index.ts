@@ -5,6 +5,7 @@ import { initModernGridCover } from './grid-cover'
 import { initModernGridOpen } from './grid-open'
 import { initModernGridToolbar } from './grid-toolbar'
 import { initModernGridQuickDelete } from './grid-quick-delete'
+import { initModernGridQuickMove } from './grid-quick-move'
 import { initModernGridUnarchive } from './grid-unarchive'
 import { createFidMapLoader } from './list-fid-map'
 import { initModernNativePlay } from './list-native-play'
@@ -42,6 +43,8 @@ export function initModern(doc: Document = document) {
   initModernGridToolbar(doc)
   // 2.8 网格卡片悬停「删除」胶囊：走原生 on_delete 确认框，快捷删除到回收站
   initModernGridQuickDelete(doc)
+  // 2.9 网格卡片左下角「移动到…」：走原生 on_move 文件选择器（压缩包让位给解压）
+  initModernGridQuickMove(doc)
   // 4. 行悬浮菜单注入「115播放」（走 115 原生播放器）
   initModernNativePlay(doc, { loadFidMap })
   // 5. 行悬浮菜单「下载」改走直链（与旧版一致，可被 IDM/aria2 接管）

@@ -252,9 +252,9 @@ export interface MsgGridToolbarControl {
   data: GridToolbarControlRequest
 }
 
-/** 网格卡片悬停快捷动作（目前只有原生删除确认入口） */
+/** 网格卡片悬停快捷动作（复用 115 原生删除确认 / 移动文件选择器） */
 export interface GridCardActionRequest {
-  action: 'delete'
+  action: 'delete' | 'move'
   fileId: string
 }
 
