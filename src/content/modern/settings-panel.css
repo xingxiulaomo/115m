@@ -581,7 +581,8 @@
   gap: 10px;
 }
 
-/* 用 :link / :visited 提权，压过 115 页面自带的 a 链接颜色 */
+/* 115 页面用带 !important 的全局 a 规则染深了链接颜色，这里同样提权 */
+.m115-about-link,
 .m115-about-link:link,
 .m115-about-link:visited {
   flex: 1;
@@ -592,8 +593,9 @@
   border: 1px solid var(--m-border);
   border-radius: var(--m-radius-md);
   background: var(--m-surface-2);
-  color: var(--m-text);
-  text-decoration: none;
+  color: var(--m-text) !important;
+  -webkit-text-fill-color: var(--m-text) !important;
+  text-decoration: none !important;
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
@@ -601,7 +603,8 @@
 .m115-about-link:visited:hover {
   background: var(--m-accent-soft);
   border-color: rgba(37, 99, 235, 0.3);
-  color: var(--m-accent);
+  color: var(--m-accent) !important;
+  -webkit-text-fill-color: var(--m-accent) !important;
 }
 
 .m115-about-link-label {

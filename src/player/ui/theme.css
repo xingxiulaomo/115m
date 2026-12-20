@@ -1963,7 +1963,9 @@
   gap: 10px;
 }
 
-/* 用 :link / :visited 提权，压过 115 页面自带的 a 链接颜色（否则按钮文字发黑看不清） */
+/* 115 页面用带 !important 的全局 a 规则染深了链接颜色，这里必须同样提权，
+ * 并补 -webkit-text-fill-color：部分站点用它单独覆盖文字填充色，只改 color 不生效。 */
+.m115-v2-about-link,
 .m115-v2-about-link:link,
 .m115-v2-about-link:visited {
   flex: 1;
@@ -1975,8 +1977,9 @@
   border-radius: 9px;
   font-size: 12px;
   font-weight: 500;
-  color: hsl(210, 42%, 72%);
-  text-decoration: none;
+  color: hsl(210, 42%, 72%) !important;
+  -webkit-text-fill-color: hsl(210, 42%, 72%) !important;
+  text-decoration: none !important;
   background: hsla(210, 42%, 72%, 0.1);
   border: 1px solid hsla(210, 42%, 72%, 0.22);
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
@@ -1984,7 +1987,8 @@
 
 .m115-v2-about-link:hover,
 .m115-v2-about-link:visited:hover {
-  color: rgba(255, 255, 255, 0.95);
+  color: rgba(255, 255, 255, 0.95) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.95) !important;
   background: hsla(210, 42%, 72%, 0.2);
   border-color: hsla(210, 42%, 72%, 0.4);
 }
