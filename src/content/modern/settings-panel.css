@@ -501,3 +501,125 @@
   color: var(--m-accent);
   font-weight: 500;
 }
+
+/* ====== 新版设置面板 · 关于页 ====== */
+
+.m115-about-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius-lg);
+  background: var(--m-surface);
+}
+
+.m115-about-hero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m115-about-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--m-text);
+  letter-spacing: -0.1px;
+}
+
+.m115-about-badge {
+  padding: 1px 8px;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  border-radius: var(--m-radius-full);
+  background: var(--m-accent-soft);
+  color: var(--m-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.m115-about-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--m-text-2);
+}
+
+.m115-about-specs {
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius-md);
+  overflow: hidden;
+}
+
+.m115-about-spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--m-surface-3);
+}
+
+.m115-about-spec-row:last-child {
+  border-bottom: none;
+}
+
+.m115-about-spec-label {
+  flex: 0 0 auto;
+  color: var(--m-text-2);
+}
+
+.m115-about-spec-value {
+  min-width: 0;
+  color: var(--m-text);
+  font-weight: 500;
+  text-align: right;
+}
+
+.m115-about-links {
+  display: flex;
+  gap: 10px;
+}
+
+/* 用 :link / :visited 提权，压过 115 页面自带的 a 链接颜色 */
+.m115-about-link:link,
+.m115-about-link:visited {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius-md);
+  background: var(--m-surface-2);
+  color: var(--m-text);
+  text-decoration: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.m115-about-link:hover,
+.m115-about-link:visited:hover {
+  background: var(--m-accent-soft);
+  border-color: rgba(37, 99, 235, 0.3);
+  color: var(--m-accent);
+}
+
+.m115-about-link-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.m115-about-link-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--m-text-3);
+}
+
+.m115-about-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--m-text-3);
+}

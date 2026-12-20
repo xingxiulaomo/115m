@@ -1963,7 +1963,9 @@
   gap: 10px;
 }
 
-.m115-v2-about-link {
+/* 用 :link / :visited 提权，压过 115 页面自带的 a 链接颜色（否则按钮文字发黑看不清） */
+.m115-v2-about-link:link,
+.m115-v2-about-link:visited {
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -1980,7 +1982,8 @@
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.m115-v2-about-link:hover {
+.m115-v2-about-link:hover,
+.m115-v2-about-link:visited:hover {
   color: rgba(255, 255, 255, 0.95);
   background: hsla(210, 42%, 72%, 0.2);
   border-color: hsla(210, 42%, 72%, 0.4);

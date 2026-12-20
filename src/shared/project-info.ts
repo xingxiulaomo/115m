@@ -1,6 +1,10 @@
 /**
- * 项目对外地址：所有「关于」面板统一引用，避免多处硬编码
+ * 项目元信息：所有「关于」面板统一从这里取，避免多处硬编码
  */
+
+/** 扩展版本号：取自 manifest，非扩展环境（如测试）回退 */
+export const EXTENSION_VERSION = globalThis.chrome?.runtime?.getManifest?.()?.version || '2.0.6'
+
 export const PROJECT_REPO_URL = 'https://github.com/xingxiulaomo/115m'
 export const PROJECT_TELEGRAM_URL = 'https://t.me/+K3q3fNEPysBmYTk9'
 

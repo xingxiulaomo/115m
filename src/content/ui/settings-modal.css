@@ -391,13 +391,16 @@
   font-weight: 500;
 }
 
-.m115-settings-link {
+/* 用 :link / :visited 提权，压过 115 页面自带的 a 链接颜色 */
+.m115-settings-link:link,
+.m115-settings-link:visited {
   color: #2563eb;
   text-decoration: none;
   transition: color 0.12s ease;
 }
 
-.m115-settings-link:hover {
+.m115-settings-link:hover,
+.m115-settings-link:visited:hover {
   text-decoration: underline;
   color: #1d4ed8;
 }

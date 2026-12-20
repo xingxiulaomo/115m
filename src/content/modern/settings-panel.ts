@@ -26,6 +26,13 @@ import {
   updateModernSettings,
   type GridCardSize,
 } from './settings'
+import {
+  EXTENSION_VERSION,
+  PROJECT_REPO_LABEL,
+  PROJECT_REPO_URL,
+  PROJECT_TELEGRAM_LABEL,
+  PROJECT_TELEGRAM_URL,
+} from '../../shared/project-info'
 
 /** 固定基座：永远置顶、不可关闭、不可拖动 */
 const PINNED_ID = 'wangpan'
@@ -333,6 +340,99 @@ export function renderModernQuickMenuPane(doc: Document, container: HTMLElement)
   container.appendChild(pane)
 }
 
+/**
+ * 新版「关于」页
+ *
+ * 只放项目身份与对外入口：版本、技术底座、开源地址、交流群。
+ * 外链一律新标签页打开，避免把 115 页面导航走。
+ */
+export function renderModernAboutPane(doc: Document, container: HTMLElement) {
+  const pane = doc.createElement('div')
+  pane.className = 'm115-settings-pane'
+
+  const card = doc.createElement('section')
+  card.className = 'm115-about-card'
+
+  const hero = doc.createElement('div')
+  hero.className = 'm115-about-hero'
+
+  const name = doc.createElement('span')
+  name.className = 'm115-about-name'
+  name.textContent = '115m 前端增强扩展'
+
+  const badge = doc.createElement('span')
+  badge.className = 'm115-about-badge'
+  badge.textContent = `v${EXTENSION_VERSION}`
+
+  hero.appendChild(name)
+  hero.appendChild(badge)
+
+  const desc = doc.createElement('p')
+  desc.className = 'm115-about-desc'
+  desc.textContent = '为 115 网盘打造的现代化影院级流媒体播放与视觉套件'
+
+  const specs = doc.createElement('div')
+  specs.className = 'm115-about-specs'
+  const specRows = [
+    { label: '当前版本', value: `${EXTENSION_VERSION} (正式版)` },
+    { label: '流媒体播放底座', value: '原生 HTML5 Video + hls.js' },
+    { label: '高清大图查看器', value: '自研原生解耦架构（零外部依赖）' },
+    { label: '作者', value: '老魔' },
+  ]
+  for (const row of specRows) {
+    const r = doc.createElement('div')
+    r.className = 'm115-about-spec-row'
+    const l = doc.createElement('span')
+    l.className = 'm115-about-spec-label'
+    l.textContent = row.label
+    const v = doc.createElement('span')
+    v.className = 'm115-about-spec-value'
+    v.textContent = row.value
+    r.appendChild(l)
+    r.appendChild(v)
+    specs.appendChild(r)
+  }
+
+  /** 一格里两行：名称 + 实际地址，点击整格新标签页打开 */
+  const makeLink = (label: string, shortUrl: string, url: string) => {
+    const link = doc.createElement('a')
+    link.className = 'm115-about-link'
+    link.href = url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+
+    const linkLabel = doc.createElement('span')
+    linkLabel.className = 'm115-about-link-label'
+    linkLabel.textContent = label
+
+    const linkUrl = doc.createElement('span')
+    linkUrl.className = 'm115-about-link-url'
+    linkUrl.textContent = shortUrl
+
+    link.appendChild(linkLabel)
+    link.appendChild(linkUrl)
+    return link
+  }
+
+  const links = doc.createElement('div')
+  links.className = 'm115-about-links'
+  links.appendChild(makeLink('开源地址', PROJECT_REPO_LABEL, PROJECT_REPO_URL))
+  links.appendChild(makeLink('电报交流群', PROJECT_TELEGRAM_LABEL, PROJECT_TELEGRAM_URL))
+
+  const note = doc.createElement('p')
+  note.className = 'm115-about-note'
+  note.textContent = '名称、图标与品牌视觉归作者所有；请勿以相近名称发布或冒充官方版本。'
+
+  card.appendChild(hero)
+  card.appendChild(desc)
+  card.appendChild(specs)
+  card.appendChild(links)
+  card.appendChild(note)
+
+  pane.appendChild(card)
+  container.appendChild(pane)
+}
+
 export interface ModernSettingsTab {
   id: string
   label: string
@@ -362,6 +462,7 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
     { id: 'nav', label: '侧栏导航', render: () => renderModernNavPane(doc, body) },
     { id: 'features', label: '功能开关', render: () => renderModernFeaturePane(doc, body) },
     { id: 'quickMenu', label: '悬浮菜单', render: () => renderModernQuickMenuPane(doc, body) },
+    { id: 'about', label: '关于', render: () => renderModernAboutPane(doc, body) },
   ]
 
   const tabEls = new Map<string, HTMLElement>()

@@ -4,14 +4,14 @@ import {
   updateSettings,
 } from '../../shared/settings'
 import {
+  EXTENSION_VERSION,
   PROJECT_REPO_LABEL,
   PROJECT_REPO_URL,
   PROJECT_TELEGRAM_LABEL,
   PROJECT_TELEGRAM_URL,
-} from '../../shared/project-links'
+} from '../../shared/project-info'
 
 export const SETTINGS_MODAL_ID = 'm115-settings-modal'
-export const EXTENSION_VERSION = globalThis.chrome?.runtime?.getManifest?.()?.version || '2.0.6'
 
 export interface SidebarNavOption {
   id: string
