@@ -1772,7 +1772,7 @@
 }
 
 /* ────────────────────────────────────────────────────────
-   7. 模态信息对话框 (Modal Dialog - 快捷键 / 关于)
+   7. 模态信息对话框 (Modal Dialog - 快捷键说明)
    ──────────────────────────────────────────────────────── */
 
 .m115-v2-modal-mask {
@@ -1891,75 +1891,6 @@
   font-size: 11px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.95);
-}
-
-/* 关于 115m 卡片：紧凑纵向排布，作者只占一行，不单独占一整块区域 */
-.m115-v2-about-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 10px;
-  padding: 6px 0 8px 0;
-}
-
-.m115-v2-about-badge {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: hsla(210, 42%, 72%, 0.12);
-  color: hsl(210, 42%, 72%);
-  border: 1px solid hsla(210, 42%, 72%, 0.22);
-}
-
-.m115-v2-about-desc {
-  font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.65);
-  line-height: 1.5;
-  margin: 0;
-}
-
-.m115-v2-about-author {
-  margin: -2px 0 0;
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.45);
-}
-
-/* 关于卡片里的对外链接：开源仓库 / 电报群 */
-.m115-v2-about-links {
-  display: flex;
-  width: 100%;
-  gap: 10px;
-}
-
-/* 115 页面用带 !important 的全局 a 规则染深了链接颜色，这里必须同样提权，
- * 并补 -webkit-text-fill-color：部分站点用它单独覆盖文字填充色，只改 color 不生效。 */
-.m115-v2-about-link,
-.m115-v2-about-link:link,
-.m115-v2-about-link:visited {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  font-size: 12px;
-  font-weight: 500;
-  color: hsl(210, 42%, 72%) !important;
-  -webkit-text-fill-color: hsl(210, 42%, 72%) !important;
-  text-decoration: none !important;
-  background: hsla(210, 42%, 72%, 0.1);
-  border: 1px solid hsla(210, 42%, 72%, 0.22);
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.m115-v2-about-link:hover,
-.m115-v2-about-link:visited:hover {
-  color: rgba(255, 255, 255, 0.95) !important;
-  -webkit-text-fill-color: rgba(255, 255, 255, 0.95) !important;
-  background: hsla(210, 42%, 72%, 0.2);
-  border-color: hsla(210, 42%, 72%, 0.4);
 }
 
 /* ────────────────────────────────────────────────────────

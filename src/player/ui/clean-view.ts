@@ -8,7 +8,6 @@ import themeCss from './theme.css?inline'
 import { bufferedGradient } from './buffered-bar'
 import { Icons } from '../../shared/icons'
 import { escapeHtml } from '../../shared/utils'
-import { PROJECT_REPO_URL, PROJECT_TELEGRAM_URL } from '../../shared/project-info'
 import type { PlayerCore } from '../controller/player-core'
 import type { PlayerState } from '../state/player-state'
 import type { ContentState } from '../state/content-state'
@@ -421,18 +420,11 @@ export function mountCleanView(options: CleanViewOptions) {
       </div>
       <span class="m115-v2-context-item-arrow">›</span>
     </div>
-    <div class="m115-v2-context-item m115-ctx-about">
-      <div class="m115-v2-context-item-left">
-        ${Icons.Info()}
-        <span>关于 115m</span>
-      </div>
-      <span class="m115-v2-context-item-arrow">›</span>
-    </div>
   `
   overlay.appendChild(contextMenu)
 
   // ───────────────────────────────────────────
-  // 4.3.2 快捷键指南与关于面板 (Modal Mask & Dialog)
+  // 4.3.2 快捷键指南面板 (Modal Mask & Dialog)
   // ───────────────────────────────────────────
   const modalMask = document.createElement('div')
   modalMask.className = 'm115-v2-modal-mask'
@@ -452,22 +444,6 @@ export function mountCleanView(options: CleanViewOptions) {
         <div class="m115-v2-hotkey-row"><span class="m115-v2-hotkey-desc">切集 (上一集 / 下一集)</span><kbd class="m115-kbd">[ / ]</kbd></div>
         <div class="m115-v2-hotkey-row"><span class="m115-v2-hotkey-desc">画面旋转 90°</span><kbd class="m115-kbd">R</kbd></div>
         <div class="m115-v2-hotkey-row" style="grid-column: span 2;"><span class="m115-v2-hotkey-desc">画面长按</span><kbd class="m115-kbd">2.0x 极速快进</kbd></div>
-      </div>
-    </div>
-
-    <div class="m115-v2-modal m115-v2-modal-about" style="display:none;">
-      <div class="m115-v2-modal-header">
-        <div class="m115-v2-modal-title">${Icons.Info()} 关于 115m</div>
-        <button type="button" class="m115-v2-modal-close" title="关闭">${Icons.Close()}</button>
-      </div>
-      <div class="m115-v2-about-body">
-        <div class="m115-v2-about-badge">v${__APP_VERSION__} · Native Video + hls.js</div>
-        <p class="m115-v2-about-desc">为 115 网盘打造的沉浸式极简观影扩展<br>原生画质直连 · 纯净毛玻璃中控 · 现代化流媒体体验</p>
-        <p class="m115-v2-about-author">作者 老魔</p>
-        <div class="m115-v2-about-links">
-          <a class="m115-v2-about-link" href="${PROJECT_REPO_URL}" target="_blank" rel="noopener noreferrer">${Icons.ExternalLink()}开源地址</a>
-          <a class="m115-v2-about-link" href="${PROJECT_TELEGRAM_URL}" target="_blank" rel="noopener noreferrer">${Icons.ExternalLink()}电报交流群</a>
-        </div>
       </div>
     </div>
   `
@@ -538,29 +514,17 @@ export function mountCleanView(options: CleanViewOptions) {
     modalMask.classList.remove('open')
   }
 
-  const openModal = (type: 'hotkeys' | 'about') => {
+  const openHotkeys = () => {
     closeContextMenu()
     modalMask.classList.add('open')
     const hotkeysModal = modalMask.querySelector('.m115-v2-modal-hotkeys') as HTMLElement
-    const aboutModal = modalMask.querySelector('.m115-v2-modal-about') as HTMLElement
-    if (type === 'hotkeys') {
-      hotkeysModal.style.display = 'flex'
-      aboutModal.style.display = 'none'
-    } else {
-      hotkeysModal.style.display = 'none'
-      aboutModal.style.display = 'flex'
-    }
+    hotkeysModal.style.display = 'flex'
   }
 
   // 右键菜单项点击
   contextMenu.querySelector('.m115-ctx-hotkeys')?.addEventListener('click', (e) => {
     e.stopPropagation()
-    openModal('hotkeys')
-  })
-
-  contextMenu.querySelector('.m115-ctx-about')?.addEventListener('click', (e) => {
-    e.stopPropagation()
-    openModal('about')
+    openHotkeys()
   })
 
   // 模态框内部关闭按钮
