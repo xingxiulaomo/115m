@@ -38,7 +38,7 @@ describe('新版设置 · 关于页', () => {
     const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('.m115-about-link'))
     expect(links.map(link => link.getAttribute('href'))).toEqual([
       'https://github.com/xingxiulaomo/115m',
-      'https://t.me/+K3q3fNEPysBmYTk9',
+      'https://t.me/+1hV-bWMsKJxhNjk1',
     ])
     for (const link of links) {
       expect(link.target).toBe('_blank')

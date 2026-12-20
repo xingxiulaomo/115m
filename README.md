@@ -56,7 +56,7 @@
 
 ## 说明
 
-个人自用项目，已关闭 issue 与 PR；交流进群 → https://t.me/+K3q3fNEPysBmYTk9
+个人自用项目，已关闭 issue 与 PR；交流进群 → https://t.me/+1hV-bWMsKJxhNjk1
 
 ---
 

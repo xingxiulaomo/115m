@@ -6,8 +6,8 @@
 export const EXTENSION_VERSION = globalThis.chrome?.runtime?.getManifest?.()?.version || '2.0.6'
 
 export const PROJECT_REPO_URL = 'https://github.com/xingxiulaomo/115m'
-export const PROJECT_TELEGRAM_URL = 'https://t.me/+K3q3fNEPysBmYTk9'
+export const PROJECT_TELEGRAM_URL = 'https://t.me/+1hV-bWMsKJxhNjk1'
 
 /** 供链接文字展示的短地址 */
 export const PROJECT_REPO_LABEL = 'github.com/xingxiulaomo/115m'
-export const PROJECT_TELEGRAM_LABEL = 't.me/+K3q3fNEPysBmYTk9'
+export const PROJECT_TELEGRAM_LABEL = 't.me/+1hV-bWMsKJxhNjk1'
