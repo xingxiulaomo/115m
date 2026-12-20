@@ -1893,13 +1893,13 @@
   color: rgba(255, 255, 255, 0.95);
 }
 
-/* 关于 115m 卡片 */
+/* 关于 115m 卡片：紧凑纵向排布，作者只占一行，不单独占一整块区域 */
 .m115-v2-about-body {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
+  gap: 10px;
   padding: 6px 0 8px 0;
 }
 
@@ -1919,41 +1919,10 @@
   margin: 0;
 }
 
-.m115-v2-about-meta {
-  display: flex;
-  width: 100%;
-  gap: 10px;
-  margin-top: 2px;
-}
-
-.m115-v2-about-meta-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.m115-v2-about-meta-item span {
-  font-size: 10.5px;
+.m115-v2-about-author {
+  margin: -2px 0 0;
+  font-size: 11.5px;
   color: rgba(255, 255, 255, 0.45);
-}
-
-.m115-v2-about-meta-item b {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.m115-v2-about-note {
-  font-size: 11px;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.42);
-  margin: 0;
-  text-align: left;
 }
 
 /* 关于卡片里的对外链接：开源仓库 / 电报群 */

@@ -419,15 +419,10 @@ export function renderModernAboutPane(doc: Document, container: HTMLElement) {
   links.appendChild(makeLink('开源地址', PROJECT_REPO_LABEL, PROJECT_REPO_URL))
   links.appendChild(makeLink('电报交流群', PROJECT_TELEGRAM_LABEL, PROJECT_TELEGRAM_URL))
 
-  const note = doc.createElement('p')
-  note.className = 'm115-about-note'
-  note.textContent = '名称、图标与品牌视觉归作者所有；请勿以相近名称发布或冒充官方版本。'
-
   card.appendChild(hero)
   card.appendChild(desc)
   card.appendChild(specs)
   card.appendChild(links)
-  card.appendChild(note)
 
   pane.appendChild(card)
   container.appendChild(pane)

@@ -463,14 +463,11 @@ export function mountCleanView(options: CleanViewOptions) {
       <div class="m115-v2-about-body">
         <div class="m115-v2-about-badge">v${__APP_VERSION__} · Native Video + hls.js</div>
         <p class="m115-v2-about-desc">为 115 网盘打造的沉浸式极简观影扩展<br>原生画质直连 · 纯净毛玻璃中控 · 现代化流媒体体验</p>
-        <div class="m115-v2-about-meta">
-          <div class="m115-v2-about-meta-item"><span>作者</span><b>老魔</b></div>
-        </div>
+        <p class="m115-v2-about-author">作者 老魔</p>
         <div class="m115-v2-about-links">
           <a class="m115-v2-about-link" href="${PROJECT_REPO_URL}" target="_blank" rel="noopener noreferrer">${Icons.ExternalLink()}开源地址</a>
           <a class="m115-v2-about-link" href="${PROJECT_TELEGRAM_URL}" target="_blank" rel="noopener noreferrer">${Icons.ExternalLink()}电报交流群</a>
         </div>
-        <p class="m115-v2-about-note">名称、图标与品牌视觉归作者所有；请勿以相近名称发布或冒充官方版本。</p>
       </div>
     </div>
   `
