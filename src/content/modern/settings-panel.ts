@@ -27,7 +27,6 @@ import {
   type GridCardSize,
 } from './settings'
 import {
-  EXTENSION_VERSION,
   PROJECT_REPO_URL,
   PROJECT_TELEGRAM_URL,
 } from '../../shared/project-info'
@@ -342,7 +341,8 @@ export function renderModernQuickMenuPane(doc: Document, container: HTMLElement)
 /**
  * 新版「关于」页
  *
- * 只放项目身份与对外入口：版本、技术底座、开源地址、交流群。
+ * 只放项目身份与对外入口：名称、一句简介、开源地址与交流群。
+ * 不写版本号与技术细节，避免每次发版都要回来改这里。
  * 外链一律新标签页打开，避免把 115 页面导航走。
  */
 export function renderModernAboutPane(doc: Document, container: HTMLElement) {
@@ -359,37 +359,11 @@ export function renderModernAboutPane(doc: Document, container: HTMLElement) {
   name.className = 'm115-about-name'
   name.textContent = '115m 前端增强扩展'
 
-  const badge = doc.createElement('span')
-  badge.className = 'm115-about-badge'
-  badge.textContent = `v${EXTENSION_VERSION}`
-
   hero.appendChild(name)
-  hero.appendChild(badge)
 
   const desc = doc.createElement('p')
   desc.className = 'm115-about-desc'
   desc.textContent = '为 115 网盘打造的现代化影院级流媒体播放与视觉套件'
-
-  const specs = doc.createElement('div')
-  specs.className = 'm115-about-specs'
-  const specRows = [
-    { label: '流媒体播放底座', value: '原生 HTML5 Video + hls.js' },
-    { label: '高清大图查看器', value: '自研原生解耦架构（零外部依赖）' },
-    { label: '作者', value: '老魔' },
-  ]
-  for (const row of specRows) {
-    const r = doc.createElement('div')
-    r.className = 'm115-about-spec-row'
-    const l = doc.createElement('span')
-    l.className = 'm115-about-spec-label'
-    l.textContent = row.label
-    const v = doc.createElement('span')
-    v.className = 'm115-about-spec-value'
-    v.textContent = row.value
-    r.appendChild(l)
-    r.appendChild(v)
-    specs.appendChild(r)
-  }
 
   /** 一格里两行：名称 + 域名，右上角外链箭头，点击整格新标签页打开 */
   const makeLink = (label: string, shortUrl: string, url: string) => {
@@ -429,7 +403,6 @@ export function renderModernAboutPane(doc: Document, container: HTMLElement) {
 
   card.appendChild(hero)
   card.appendChild(desc)
-  card.appendChild(specs)
   card.appendChild(links)
 
   pane.appendChild(card)

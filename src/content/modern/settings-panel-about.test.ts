@@ -20,15 +20,16 @@ beforeEach(() => {
 })
 
 describe('新版设置 · 关于页', () => {
-  it('标签页含「关于」，点击后渲染版本与作者', () => {
+  it('标签页含「关于」，点击后只渲染名称、简介与对外入口', () => {
     const container = mount()
     const labels = Array.from(container.querySelectorAll('.m115-settings-tab')).map(el => el.textContent)
     expect(labels).toContain('关于')
 
     openTab(container, '关于')
     expect(container.querySelector('.m115-about-name')?.textContent).toBe('115m 前端增强扩展')
-    expect(container.querySelector('.m115-about-badge')?.textContent).toMatch(/^v/)
-    expect(container.querySelector('.m115-about-specs')?.textContent).toContain('老魔')
+    // 关于页不写版本号与技术细节，避免每次发版都要回来改
+    expect(container.querySelector('.m115-about-badge')).toBeNull()
+    expect(container.querySelector('.m115-about-specs')).toBeNull()
   })
 
   it('开源地址与电报群都是新标签页外链', () => {

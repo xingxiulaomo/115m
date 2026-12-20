@@ -529,53 +529,11 @@
   letter-spacing: -0.1px;
 }
 
-.m115-about-badge {
-  padding: 1px 8px;
-  border: 1px solid rgba(37, 99, 235, 0.18);
-  border-radius: var(--m-radius-full);
-  background: var(--m-accent-soft);
-  color: var(--m-accent);
-  font-size: 11px;
-  font-weight: 600;
-}
-
 .m115-about-desc {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.6;
   color: var(--m-text-2);
-}
-
-.m115-about-specs {
-  border: 1px solid var(--m-border);
-  border-radius: var(--m-radius-md);
-  overflow: hidden;
-}
-
-.m115-about-spec-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  font-size: 12.5px;
-  border-bottom: 1px solid var(--m-surface-3);
-}
-
-.m115-about-spec-row:last-child {
-  border-bottom: none;
-}
-
-.m115-about-spec-label {
-  flex: 0 0 auto;
-  color: var(--m-text-2);
-}
-
-.m115-about-spec-value {
-  min-width: 0;
-  color: var(--m-text);
-  font-weight: 500;
-  text-align: right;
 }
 
 .m115-about-links {
