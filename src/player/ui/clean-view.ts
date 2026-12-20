@@ -21,6 +21,7 @@ import {
   type PlaylistViewMode,
 } from './playlist-view-mode'
 import { formatCompactTime } from './hover-utils'
+import { getPlaybackModeOption, PLAYBACK_MODE_OPTIONS } from './playback-mode'
 import type { SubtitleController } from '../controller/subtitles'
 import { VideoStatsTracker } from '../adapters/video-stats'
 import { getPreviewPolicy } from '../adapters/thumbnail'
@@ -282,8 +283,8 @@ export function mountCleanView(options: CleanViewOptions) {
       <!-- 右侧：一体化黑曜石功能托盘 (完整外壳 + 发丝分割线 + 响应式图标与文字) -->
       <div class="m115-v2-ctrl-right">
         <div class="m115-v2-pill-tray">
-          <button type="button" class="m115-tray-btn m115-btn-mode" title="播放模式">
-            ${Icons.Repeat()}
+          <button type="button" class="m115-tray-btn m115-btn-mode" title="播放模式" aria-label="播放模式">
+            ${Icons.Sequence()}
           </button>
           <div class="m115-tray-divider"></div>
           <button type="button" class="m115-tray-btn m115-btn-rotate" title="画面旋转 90° ( R )">
@@ -335,9 +336,9 @@ export function mountCleanView(options: CleanViewOptions) {
 
   const openSheet = (
     type: string,
-    title: string, 
-    items: { id: string | number, label: string, badge?: string }[], 
-    currentId: any, 
+    title: string,
+    items: { id: string | number, label: string, badge?: string, icon?: () => string }[],
+    currentId: any,
     anchorBtn: HTMLElement | null,
     onPick: (item: any) => void
   ) => {
@@ -355,8 +356,11 @@ export function mountCleanView(options: CleanViewOptions) {
       const row = document.createElement('div')
       const isSel = it.id === currentId
       row.className = `m115-v2-pop-item ${isSel ? 'selected' : ''}`
+      const leading = it.icon
+        ? `<span class="m115-v2-pop-icon">${it.icon()}</span>`
+        : `<span class="m115-v2-pop-check" style="opacity:${isSel ? '1' : '0'};">${Icons.Check()}</span>`
       row.innerHTML = `
-        <span class="m115-v2-pop-check" style="opacity:${isSel ? '1' : '0'};">${Icons.Check()}</span>
+        ${leading}
         <span class="m115-v2-pop-label">${escapeHtml(it.label)}</span>
         ${it.badge ? `<span class="m115-v2-pop-badge">${escapeHtml(it.badge)}</span>` : ''}
       `
@@ -752,11 +756,14 @@ export function mountCleanView(options: CleanViewOptions) {
   const modeBtn = bottomBar.querySelector('.m115-btn-mode') as HTMLElement
   modeBtn?.addEventListener('click', (e) => {
     e.stopPropagation()
-    openSheet('mode', '播放模式', [
-      { id: 'sequence', label: '顺序播放' },
-      { id: 'loop-one', label: '单集循环' },
-      { id: 'loop-all', label: '列表循环' },
-    ], options.content.get().mode, modeBtn, (it) => options.onSelectMode?.(String(it.id)))
+    openSheet(
+      'mode',
+      '播放模式',
+      PLAYBACK_MODE_OPTIONS,
+      options.content.get().mode,
+      modeBtn,
+      (it) => options.onSelectMode?.(String(it.id)),
+    )
   })
 
   bottomBar.querySelector('.m115-btn-rotate')?.addEventListener('click', () => options.onRotate?.())
@@ -1087,6 +1094,12 @@ export function mountCleanView(options: CleanViewOptions) {
     if (!p || c.quality !== p.quality) {
       const span = qualityBtn.querySelector('.m115-btn-text')
       if (span) span.textContent = c.quality || '原画'
+    }
+    if (!p || c.mode !== p.mode) {
+      const modeOption = getPlaybackModeOption(c.mode)
+      modeBtn.innerHTML = modeOption.icon()
+      modeBtn.title = `播放模式：${modeOption.label}`
+      modeBtn.setAttribute('aria-label', `播放模式：${modeOption.label}`)
     }
     prevContent = c
   }

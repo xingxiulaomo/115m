@@ -1076,6 +1076,28 @@
   stroke-width: 2.2px;
 }
 
+/* 带语义图标的选项（如播放模式）：每项显示对应模式图标，选中态仍由整行高亮表达 */
+.m115-v2-pop-icon {
+  width: 15px;
+  height: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.5);
+  transition: color 0.15s ease;
+}
+
+.m115-v2-pop-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.7px;
+}
+
+.m115-v2-pop-item:hover .m115-v2-pop-icon {
+  color: rgba(255, 255, 255, 0.9);
+}
+
 .m115-v2-pop-label {
   flex: 0 1 auto;
   letter-spacing: 0.2px;
