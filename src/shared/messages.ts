@@ -252,6 +252,21 @@ export interface MsgGridToolbarControl {
   data: GridToolbarControlRequest
 }
 
+/** 网格卡片悬停快捷动作（目前只有原生删除确认入口） */
+export interface GridCardActionRequest {
+  action: 'delete'
+  fileId: string
+}
+
+export type GridCardActionResponse =
+  | { ok: true }
+  | { ok: false, error: string }
+
+export interface MsgGridCardAction {
+  type: 'GRID_CARD_ACTION'
+  data: GridCardActionRequest
+}
+
 export type RuntimeMessage =
   | MsgSetCookie
   | MsgGetNativeHistory
@@ -272,6 +287,7 @@ export type RuntimeMessage =
   | MsgUploadFileInMainWorld
   | MsgFetchAndUploadRemoteFile
   | MsgGridToolbarControl
+  | MsgGridCardAction
 
 export interface RuntimeMessageResponseMap {
   PING: { pong: true }
@@ -293,6 +309,7 @@ export interface RuntimeMessageResponseMap {
   UPLOAD_FILE_IN_MAIN_WORLD: RuntimeUploadFileInMainWorldResponse
   FETCH_AND_UPLOAD_REMOTE_FILE: RuntimeUploadFileInMainWorldResponse
   GRID_TOOLBAR_CONTROL: GridToolbarControlResponse
+  GRID_CARD_ACTION: GridCardActionResponse
 }
 
 export type RuntimeMessageResponse<T extends RuntimeMessage> =

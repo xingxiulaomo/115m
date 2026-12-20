@@ -4,6 +4,7 @@ import { initModernListCover } from './list-cover'
 import { initModernGridCover } from './grid-cover'
 import { initModernGridOpen } from './grid-open'
 import { initModernGridToolbar } from './grid-toolbar'
+import { initModernGridQuickDelete } from './grid-quick-delete'
 import { initModernGridUnarchive } from './grid-unarchive'
 import { createFidMapLoader } from './list-fid-map'
 import { initModernNativePlay } from './list-native-play'
@@ -39,6 +40,8 @@ export function initModern(doc: Document = document) {
   initModernGridOpen(doc)
   // 2.7 网格视图顶部工具栏：全选当前页 + 四字段排序（对齐列表顶栏，排序走原生 FileList 回调）
   initModernGridToolbar(doc)
+  // 2.8 网格卡片悬停「删除」胶囊：走原生 on_delete 确认框，快捷删除到回收站
+  initModernGridQuickDelete(doc)
   // 4. 行悬浮菜单注入「115播放」（走 115 原生播放器）
   initModernNativePlay(doc, { loadFidMap })
   // 5. 行悬浮菜单「下载」改走直链（与旧版一致，可被 IDM/aria2 接管）

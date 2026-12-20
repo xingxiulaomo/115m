@@ -1,0 +1,58 @@
+/*
+ * 新版网盘 · 网格卡片悬停快捷删除
+ *
+ * 115 的全局按钮重置选择器带 3 个 ID 级权重（button:not(#\#):not(#\#):not(#\#)），
+ * 会覆盖普通类选择器写的 padding / border / background —— 必须用 !important 才能保住胶囊外观。
+ *
+ * 位置：封面区左下角，与右下角的「解压」胶囊并排；普通卡片只出现删除。
+ * 显隐：悬停 / 键盘聚焦卡片时浮现；多选勾选态与拖拽中隐藏，避免与批量操作打架。
+ */
+
+.file-grid-item > .group > .flex.justify-center {
+  position: relative;
+}
+
+.file-grid-item > .group > .flex.justify-center > [data-m115-grid-delete] {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  z-index: 35;
+  padding: 2px 10px !important;
+  border: 1px solid #ef4444 !important;
+  border-radius: 6px;
+  background: #fff !important;
+  color: #dc2626 !important;
+  -webkit-text-fill-color: #dc2626 !important;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+  opacity: 0;
+  transform: translateY(2px);
+  pointer-events: none;
+  transition: opacity .14s ease, transform .14s ease, background-color .14s ease, border-color .14s ease;
+}
+
+.file-grid-item > .group:hover > .flex.justify-center > [data-m115-grid-delete],
+.file-grid-item > .group:focus-within > .flex.justify-center > [data-m115-grid-delete],
+.file-grid-item > .group > .flex.justify-center > [data-m115-grid-delete]:focus-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.file-grid-item > .group > .flex.justify-center > [data-m115-grid-delete]:hover {
+  background: #fef2f2 !important;
+  border-color: #dc2626 !important;
+}
+
+/* 卡片被勾选（批量操作中）时退场，不抢批量操作 */
+.file-grid-item > .group:has(input[type="checkbox"]:checked) > .flex.justify-center > [data-m115-grid-delete] {
+  display: none;
+}
+
+/* 拖拽中让位：别抢手势 */
+.file-grid-item > .group:has(> .drag-handle:active) > .flex.justify-center > [data-m115-grid-delete] {
+  display: none;
+}

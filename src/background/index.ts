@@ -14,6 +14,7 @@ import {
 import { handleFetchRemoteFile } from './remote-fetch'
 import { injectFileIn115MainWorld } from './main-world-upload'
 import { controlGridToolbarIn115MainWorld } from './grid-toolbar-main-world'
+import { runGridCardActionIn115MainWorld } from './grid-card-action-main-world'
 import { runIn115MainWorld } from '../platform/115/main-world'
 import {
   handleFetchM3u8,
@@ -243,6 +244,23 @@ async function handleMessage(message: RuntimeMessage, sender?: chrome.runtime.Me
         const result = await runIn115MainWorld({
           sender,
           func: controlGridToolbarIn115MainWorld,
+          args: [message.data],
+        })
+        if (!result) {
+          return { ok: false, error: '未找到 115 页面或脚本注入失败' }
+        }
+        return result
+      }
+      catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) }
+      }
+    }
+
+    case 'GRID_CARD_ACTION': {
+      try {
+        const result = await runIn115MainWorld({
+          sender,
+          func: runGridCardActionIn115MainWorld,
           args: [message.data],
         })
         if (!result) {

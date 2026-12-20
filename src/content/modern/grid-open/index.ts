@@ -93,6 +93,7 @@ export const GRID_OPEN_PASS_SELECTOR = [
   '[title="查看备注"]',
   '[style*="icon_remarks"]',
   '.m115-grid-unarchive',
+  '.m115-grid-delete',
   GRID_OPEN_MENU_SELECTOR,
 ].join(', ')
 

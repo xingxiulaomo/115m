@@ -62,10 +62,11 @@ export const GRID_UNARCHIVE_CSS = `
     right: 6px;
     bottom: 6px;
     z-index: 35;
-    padding: 2px 10px;
-    border: 1px solid #2777f8;
+    /* 115 全局 button 重置带 3 个 ID 级权重，视觉属性必须 !important 才不被盖掉 */
+    padding: 2px 10px !important;
+    border: 1px solid #2777f8 !important;
     border-radius: 6px;
-    background: #fff;
+    background: #fff !important;
     color: #2777f8;
     font-size: 13px;
     font-weight: 600;
