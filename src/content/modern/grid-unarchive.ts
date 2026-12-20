@@ -57,26 +57,49 @@ export const GRID_UNARCHIVE_CSS = `
   .file-grid-item > .group > ${COVER_CSS} {
     position: relative;
   }
+  /* 与悬停删除同款的 26px 磨砂圆形图标按钮：放在封面左下，删除按钮占右侧 */
   .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}] {
     position: absolute;
-    right: 6px;
+    left: 6px;
     bottom: 6px;
     z-index: 35;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 26px !important;
+    height: 26px !important;
+    margin: 0;
     /* 115 全局 button 重置带 3 个 ID 级权重，视觉属性必须 !important 才不被盖掉 */
-    padding: 2px 10px !important;
-    border: 1px solid #2777f8 !important;
-    border-radius: 6px;
-    background: #fff !important;
-    color: #2777f8;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 18px;
+    padding: 0 !important;
+    border: 1px solid rgb(15 23 42 / 8%) !important;
+    border-radius: 999px !important;
+    background: rgb(255 255 255 / 92%) !important;
+    color: #2777f8 !important;
+    line-height: 0;
     cursor: pointer;
-    box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+    box-shadow: 0 2px 6px rgb(15 23 42 / 16%);
+    backdrop-filter: blur(6px);
     opacity: 0;
-    transform: translateY(2px);
+    transform: translateY(3px) scale(.94);
     pointer-events: none;
-    transition: opacity .14s ease, transform .14s ease;
+    transition: opacity .16s ease, transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+  }
+  .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}] > svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+    pointer-events: none;
+  }
+  .m115-grid-action-label {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
   }
   /* 悬停卡片 / 键盘聚焦 / 按钮自身聚焦时浮现 */
   .file-grid-item > .group:hover > ${COVER_CSS} > [${BTN_ATTR}],
@@ -85,6 +108,11 @@ export const GRID_UNARCHIVE_CSS = `
     opacity: 1;
     transform: none;
     pointer-events: auto;
+  }
+  .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}]:hover {
+    background: #eff6ff !important;
+    border-color: rgb(39 119 248 / 28%) !important;
+    box-shadow: 0 3px 9px rgb(15 23 42 / 20%);
   }
   /* 卡片被勾选（批量操作中）时按钮退场，不抢勾选态 */
   .file-grid-item > .group:has(input[type="checkbox"]:checked) > ${COVER_CSS} > [${BTN_ATTR}] {
@@ -131,7 +159,32 @@ export function decorateGridCard(card: HTMLElement, doc: Document = document): b
   button.type = 'button'
   button.setAttribute(BTN_ATTR, '1')
   button.classList.add(GRID_UNARCHIVE_CLASS)
-  button.textContent = '解压'
+  button.title = '解压到同名文件夹'
+  button.setAttribute('aria-label', '解压到同名文件夹')
+
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '1.8')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  svg.setAttribute('aria-hidden', 'true')
+  for (const d of [
+    'M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z',
+    'M12 22V12',
+    'M3.29 7 12 12l8.71-5',
+    'm7.5 4.27 9 5.15',
+  ]) {
+    const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', d)
+    svg.appendChild(path)
+  }
+  const label = doc.createElement('span')
+  label.className = 'm115-grid-action-label'
+  label.textContent = '解压'
+  button.appendChild(svg)
+  button.appendChild(label)
 
   cover.appendChild(button)
   injectedCards.add(card)

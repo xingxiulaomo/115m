@@ -2,9 +2,10 @@
  * 新版网盘 · 网格卡片悬停快捷删除
  *
  * 115 的全局按钮重置选择器带 3 个 ID 级权重（button:not(#\#):not(#\#):not(#\#)），
- * 会覆盖普通类选择器写的 padding / border / background —— 必须用 !important 才能保住胶囊外观。
+ * 会覆盖普通类选择器写的 padding / border / background —— 必须用 !important 才能保住样式。
  *
- * 位置：封面区左下角，与右下角的「解压」胶囊并排；普通卡片只出现删除。
+ * 视觉：26px 磨砂白圆形图标按钮（与左下角「解压」同款），细线垃圾桶图标 + 柔和阴影，
+ * 悬停卡片时轻巧浮现；位于封面右下角，视频卡片自动上移一行避开右下角时长/进度角标。
  * 显隐：悬停 / 键盘聚焦卡片时浮现；多选勾选态与拖拽中隐藏，避免与批量操作打架。
  */
 
@@ -14,24 +15,55 @@
 
 .file-grid-item > .group > .flex.justify-center > [data-m115-grid-delete] {
   position: absolute;
-  left: 6px;
+  right: 6px;
   bottom: 6px;
+  left: auto;
   z-index: 35;
-  padding: 2px 10px !important;
-  border: 1px solid #ef4444 !important;
-  border-radius: 6px;
-  background: #fff !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 26px !important;
+  height: 26px !important;
+  margin: 0;
+  padding: 0 !important;
+  border: 1px solid rgb(15 23 42 / 8%) !important;
+  border-radius: 999px !important;
+  background: rgb(255 255 255 / 92%) !important;
   color: #dc2626 !important;
   -webkit-text-fill-color: #dc2626 !important;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
+  line-height: 0;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 16%);
+  backdrop-filter: blur(6px);
   opacity: 0;
-  transform: translateY(2px);
+  transform: translateY(3px) scale(.94);
   pointer-events: none;
-  transition: opacity .14s ease, transform .14s ease, background-color .14s ease, border-color .14s ease;
+  transition: opacity .16s ease, transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.file-grid-item > .group > .flex.justify-center > [data-m115-grid-delete] > svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+  pointer-events: none;
+}
+
+/* 图标按钮的视觉隐藏文字：保留可访问名称与 textContent，不占视觉空间 */
+.m115-grid-action-label {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* 视频卡片右下角是时长 + 观看进度角标：删除按钮上移一行，别压住角标 */
+.file-grid-item:has(.m115-grid-badges) > .group > .flex.justify-center > [data-m115-grid-delete] {
+  bottom: 27px;
 }
 
 .file-grid-item > .group:hover > .flex.justify-center > [data-m115-grid-delete],
@@ -44,7 +76,8 @@
 
 .file-grid-item > .group > .flex.justify-center > [data-m115-grid-delete]:hover {
   background: #fef2f2 !important;
-  border-color: #dc2626 !important;
+  border-color: rgb(220 38 38 / 28%) !important;
+  box-shadow: 0 3px 9px rgb(15 23 42 / 20%);
 }
 
 /* 卡片被勾选（批量操作中）时退场，不抢批量操作 */

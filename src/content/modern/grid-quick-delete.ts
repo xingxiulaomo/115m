@@ -68,8 +68,33 @@ export function decorateGridDeleteButton(card: HTMLElement, doc: Document = docu
   button.type = 'button'
   button.setAttribute(GRID_DELETE_ATTR, '1')
   button.classList.add(GRID_DELETE_CLASS)
-  button.textContent = '删除'
   button.title = '删除'
+  button.setAttribute('aria-label', '删除')
+
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '1.8')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  svg.setAttribute('aria-hidden', 'true')
+  for (const d of [
+    'M3 6h18',
+    'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6',
+    'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2',
+    'M10 11v6',
+    'M14 11v6',
+  ]) {
+    const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', d)
+    svg.appendChild(path)
+  }
+  const label = doc.createElement('span')
+  label.className = 'm115-grid-action-label'
+  label.textContent = '删除'
+  button.appendChild(svg)
+  button.appendChild(label)
   cover.appendChild(button)
   return true
 }
