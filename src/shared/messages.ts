@@ -215,6 +215,43 @@ export type RuntimeUploadFileInMainWorldResponse =
   | { ok: true }
   | { ok: false, error: string }
 
+/** 网格视图顶部工具栏：文件列表排序状态 */
+export interface GridToolbarSortConfig {
+  field: string
+  asc: boolean
+}
+
+export interface GridToolbarState {
+  sortField: string
+  sortAsc: boolean
+  /** null = 115 未限制排序字段（普通目录默认全部可排） */
+  sortableFields: string[] | null
+  /** 时间列排序字段：user_utime / user_ptime / user_otime / star_time */
+  timeSortField: string
+  /** 时间列显示名：修改时间 / 创建时间 / 最后打开时间 / 星标时间 */
+  timeLabel: string
+  fileCount: number
+  folderCount: number
+  selectedCount: number
+  allSelected: boolean
+}
+
+export type GridToolbarControlRequest =
+  | { action: 'state' }
+  | { action: 'sort', field: string, asc: boolean }
+  | { action: 'select_all', selectAll: boolean }
+
+export type GridToolbarControlResponse =
+  | { ok: true, action: 'state', state: GridToolbarState }
+  | { ok: true, action: 'sort', sortConfig: GridToolbarSortConfig }
+  | { ok: true, action: 'select_all', selectAll: boolean }
+  | { ok: false, error: string }
+
+export interface MsgGridToolbarControl {
+  type: 'GRID_TOOLBAR_CONTROL'
+  data: GridToolbarControlRequest
+}
+
 export type RuntimeMessage =
   | MsgSetCookie
   | MsgGetNativeHistory
@@ -234,6 +271,7 @@ export type RuntimeMessage =
   | MsgFetchRemoteFile
   | MsgUploadFileInMainWorld
   | MsgFetchAndUploadRemoteFile
+  | MsgGridToolbarControl
 
 export interface RuntimeMessageResponseMap {
   PING: { pong: true }
@@ -254,6 +292,7 @@ export interface RuntimeMessageResponseMap {
   FETCH_REMOTE_FILE: RuntimeFetchRemoteFileResponse
   UPLOAD_FILE_IN_MAIN_WORLD: RuntimeUploadFileInMainWorldResponse
   FETCH_AND_UPLOAD_REMOTE_FILE: RuntimeUploadFileInMainWorldResponse
+  GRID_TOOLBAR_CONTROL: GridToolbarControlResponse
 }
 
 export type RuntimeMessageResponse<T extends RuntimeMessage> =

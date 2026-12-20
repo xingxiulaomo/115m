@@ -1,0 +1,117 @@
+/*
+ * 新版网盘 · 网格视图顶部工具栏
+ *
+ * 对齐 115 原生列表顶栏的视觉语言：
+ *   - 白底、14px 主文字、12px 灰色计数、底部细分割线
+ *   - 勾选框 16×16，蓝色强调色
+ *   - 排序按钮悬停变蓝，箭头沿用原生 8×12 双三角与 --text-muted 灰
+ *
+ * 挂在 FileList 网格根容器（flex-col）里、网格滚动区之前；横向留白 24px
+ * 与网格容器 px-6 对齐，分割线左右也正好压在卡片左右边界上。
+ */
+
+.m115-grid-toolbar {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 11px 24px 12px;
+  position: relative;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 20px;
+  color: inherit;
+}
+
+.m115-grid-toolbar::after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 0;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.m115-grid-toolbar-main {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 4px;
+}
+
+.m115-grid-toolbar-check {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0 12px 0 0;
+  border-radius: 4px;
+  accent-color: #3b82f6;
+  cursor: pointer;
+}
+
+.m115-grid-toolbar-check:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.m115-grid-toolbar-count {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 20px;
+  color: #6b7280;
+}
+
+.m115-grid-toolbar-sort {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.m115-grid-toolbar-sort:hover {
+  color: #2563eb;
+}
+
+.m115-grid-toolbar-sort:disabled {
+  cursor: default;
+  color: inherit;
+}
+
+.m115-grid-toolbar-sort--size {
+  width: 96px;
+  justify-content: flex-end;
+}
+
+.m115-grid-toolbar-sort--type {
+  width: 96px;
+  justify-content: center;
+}
+
+.m115-grid-toolbar-sort--time {
+  width: 128px;
+  justify-content: flex-end;
+}
+
+.m115-grid-toolbar-arrows {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 12px;
+  margin-left: 4px;
+}

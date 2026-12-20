@@ -3,6 +3,7 @@ import { initModernSidebar } from './sidebar'
 import { initModernListCover } from './list-cover'
 import { initModernGridCover } from './grid-cover'
 import { initModernGridOpen } from './grid-open'
+import { initModernGridToolbar } from './grid-toolbar'
 import { initModernGridUnarchive } from './grid-unarchive'
 import { createFidMapLoader } from './list-fid-map'
 import { initModernNativePlay } from './list-native-play'
@@ -36,6 +37,8 @@ export function initModern(doc: Document = document) {
   initModernGridCover(doc, { loadFidMap })
   // 2.6 网格视图单击打开：点封面或文件名 = 打开（代理 115 原生双击），其余位置保持原生语义
   initModernGridOpen(doc)
+  // 2.7 网格视图顶部工具栏：全选当前页 + 四字段排序（对齐列表顶栏，排序走原生 FileList 回调）
+  initModernGridToolbar(doc)
   // 4. 行悬浮菜单注入「115播放」（走 115 原生播放器）
   initModernNativePlay(doc, { loadFidMap })
   // 5. 行悬浮菜单「下载」改走直链（与旧版一致，可被 IDM/aria2 接管）
