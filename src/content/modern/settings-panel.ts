@@ -482,6 +482,7 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
   for (const item of items) {
     const tab = doc.createElement('div')
     tab.className = 'm115-settings-tab'
+    tab.dataset.id = item.id
     tab.setAttribute('role', 'tab')
     tab.tabIndex = 0
     tab.textContent = item.label

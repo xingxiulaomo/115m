@@ -450,8 +450,14 @@
   background: var(--m-accent);
 }
 
+/* 「关于」是低频信息入口，推到页签栏最右，与功能页签拉开层级 */
+.m115-settings-tab[data-id='about'] {
+  margin-left: auto;
+}
+
 .m115-settings-tabbody {
-  min-height: 320px;
+  /* 高度由当前标签内容决定，仅保留一个很小的下限避免瞬间塌陷 */
+  min-height: 0;
 }
 
 /* ---- 悬浮菜单快捷按钮：芯片多选 ---- */
