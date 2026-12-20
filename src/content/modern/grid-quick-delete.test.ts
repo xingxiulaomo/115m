@@ -62,7 +62,9 @@ describe('网格卡片悬停快捷删除', () => {
 
     const button = card.querySelector(BTN) as HTMLElement
     expect(button).not.toBeNull()
-    expect(button.textContent).toBe('删')
+    expect(button.getAttribute('aria-label')).toBe('删除')
+    expect(button.title).toBe('删除')
+    expect(button.querySelector('svg path')?.getAttribute('d')).toBe('M18 5v2h-2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7H2V5zm-4 2H6v9h8zM7 2h6v2H7z')
     expect(button.classList.contains(GRID_DELETE_CLASS)).toBe(true)
     expect(button.parentElement).toBe(cover)
     expect(button.closest('.text-center')).toBeNull()

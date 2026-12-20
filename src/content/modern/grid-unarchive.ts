@@ -37,6 +37,7 @@ import { subscribeModernDom, type ModernDomSubscription } from './dom-observer-b
 import {
   acquireUnarchiveRuntime,
   isArchiveNode,
+  UNARCHIVE_ICON_PATH,
   type UnarchiveRuntime,
 } from './unarchive-core'
 
@@ -57,7 +58,7 @@ export const GRID_UNARCHIVE_CSS = `
   .file-grid-item > .group > ${COVER_CSS} {
     position: relative;
   }
-  /* 与悬停删除同款的 26px 磨砂方形单字按钮（轻微圆角）：放在封面左下，删除按钮占右侧 */
+  /* 与悬停删除同款的 26px 磨砂方形图标按钮（轻微圆角）：放在封面左下，删除按钮占右侧 */
   .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}] {
     position: absolute;
     left: 6px;
@@ -75,11 +76,7 @@ export const GRID_UNARCHIVE_CSS = `
     border-radius: 6px !important;
     background: rgb(255 255 255 / 92%) !important;
     color: #2777f8 !important;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: 0;
-    text-align: center;
+    line-height: 0;
     cursor: pointer;
     box-shadow: 0 2px 6px rgb(15 23 42 / 16%);
     backdrop-filter: blur(6px);
@@ -87,6 +84,12 @@ export const GRID_UNARCHIVE_CSS = `
     transform: translateY(3px) scale(.94);
     pointer-events: none;
     transition: opacity .16s ease, transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+  }
+  .file-grid-item > .group > ${COVER_CSS} > [${BTN_ATTR}] > svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+    pointer-events: none;
   }
   /* 悬停卡片 / 键盘聚焦 / 按钮自身聚焦时浮现 */
   .file-grid-item > .group:hover > ${COVER_CSS} > [${BTN_ATTR}],
@@ -148,7 +151,17 @@ export function decorateGridCard(card: HTMLElement, doc: Document = document): b
   button.classList.add(GRID_UNARCHIVE_CLASS)
   button.title = '解压到同名文件夹'
   button.setAttribute('aria-label', '解压到同名文件夹')
-  button.textContent = '解'
+
+  // 与列表悬浮菜单「解压」同一枚包裹图标（不采用原生云解压图标：它和下载图标完全相同）
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('fill', 'currentColor')
+  path.setAttribute('d', UNARCHIVE_ICON_PATH)
+  svg.appendChild(path)
+  button.appendChild(svg)
 
   cover.appendChild(button)
   injectedCards.add(card)

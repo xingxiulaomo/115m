@@ -70,7 +70,18 @@ export function decorateGridDeleteButton(card: HTMLElement, doc: Document = docu
   button.classList.add(GRID_DELETE_CLASS)
   button.title = '删除'
   button.setAttribute('aria-label', '删除')
-  button.textContent = '删'
+
+  // 115 原生右键菜单「删除」同款图标（20×20，单路径填充，玫瑰红 #f43f5e）
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 20 20')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('fill', 'currentColor')
+  path.setAttribute('fill-rule', 'nonzero')
+  path.setAttribute('d', 'M18 5v2h-2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7H2V5zm-4 2H6v9h8zM7 2h6v2H7z')
+  svg.appendChild(path)
+  button.appendChild(svg)
   cover.appendChild(button)
   return true
 }
