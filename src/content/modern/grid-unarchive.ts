@@ -45,8 +45,6 @@ const BTN_ATTR = 'data-m115-grid-unarchive'
 /** 同时写成类名：`grid-open` 的放行清单是常量字符串，认类名最稳 */
 export const GRID_UNARCHIVE_CLASS = 'm115-grid-unarchive'
 const CARD_SELECTOR = '.file-grid-item'
-/** 封面区：`.group` 里包住缩略图/图标的那一层，它的底边就是文字区上沿 */
-const COVER_SELECTOR = ':scope > .flex.justify-center'
 const GROUP_SELECTOR = ':scope > .group'
 const BUTTON_SELECTOR = `[${BTN_ATTR}]`
 
@@ -84,9 +82,6 @@ export function decorateGridCard(card: HTMLElement, doc: Document = document): b
 
   if (existing) return false
 
-  const cover = group.querySelector<HTMLElement>(COVER_SELECTOR)
-  if (!cover) return false
-
   const button = doc.createElement('button')
   button.type = 'button'
   button.setAttribute(BTN_ATTR, '1')
@@ -105,8 +100,8 @@ export function decorateGridCard(card: HTMLElement, doc: Document = document): b
   svg.appendChild(path)
   button.appendChild(svg)
 
-  // 与删除按钮共用封面右下角的磨砂胶囊；解压插到最左，删除保持在最右
-  const container = getGridActionsContainer(cover, doc)
+  // 与删除按钮共用卡片底部的两角操作容器；解压插到最左，删除靠 margin-left:auto 留在最右
+  const container = getGridActionsContainer(group, doc)
   container.insertBefore(button, container.firstElementChild)
   injectedCards.add(card)
   return true

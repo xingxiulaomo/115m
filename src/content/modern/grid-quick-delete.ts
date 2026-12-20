@@ -4,7 +4,7 @@
  * 115 网格卡片自带的悬浮操作栏是 5 颗 14px 纯图标（下载/分享/移动/重命名/更多），
  * 删除藏在「更多」悬浮下拉里；列表模式悬浮菜单有明确文字的按钮，删除更直接。
  *
- * 删除按钮挂在封面区右下角的磨砂操作胶囊里（与解压共用一个容器），
+ * 删除按钮挂在卡片右下角的灰色图标位（原拖拽手柄位置，与左下角解压共用底部容器），
  * 点击不自己调删除接口，而是经后台 MAIN world 调卡片 fiber 上的原生
  * `handlers.on_delete([file])` —— 弹出 115 自己的删除确认框（30 天回收站可恢复），
  * 确认后的删除与列表刷新全部由 115 原生链路完成。
@@ -27,7 +27,6 @@ export const GRID_DELETE_CLASS = 'm115-grid-delete'
 
 const CARD_SELECTOR = '.file-grid-item'
 const GROUP_SELECTOR = ':scope > .group'
-const COVER_SELECTOR = ':scope > .flex.justify-center'
 const BUTTON_SELECTOR = `[${GRID_DELETE_ATTR}]`
 
 export type GridCardActionRunner = (
@@ -59,9 +58,7 @@ async function sendGridCardAction(
 export function decorateGridDeleteButton(card: HTMLElement, doc: Document = document): boolean {
   const group = card.querySelector<HTMLElement>(GROUP_SELECTOR)
   if (!group) return false
-  const cover = group.querySelector<HTMLElement>(COVER_SELECTOR)
-  if (!cover) return false
-  if (cover.querySelector(BUTTON_SELECTOR)) return false
+  if (group.querySelector(BUTTON_SELECTOR)) return false
 
   const button = doc.createElement('button')
   button.type = 'button'
@@ -81,8 +78,8 @@ export function decorateGridDeleteButton(card: HTMLElement, doc: Document = docu
   path.setAttribute('d', 'M18 5v2h-2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7H2V5zm-4 2H6v9h8zM7 2h6v2H7z')
   svg.appendChild(path)
   button.appendChild(svg)
-  // 与解压按钮共用磨砂胶囊；删除追加到最后，始终位于最右
-  const container = getGridActionsContainer(cover, doc)
+  // 与解压按钮共用卡片底部两角操作容器；删除追加到最后，配合 margin-left:auto 始终位于最右
+  const container = getGridActionsContainer(group, doc)
   container.appendChild(button)
   return true
 }

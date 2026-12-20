@@ -1,107 +1,98 @@
 /*
- * 新版网盘 · 网格卡片悬停操作胶囊（解压 / 删除共用）
+ * 新版网盘 · 网格卡片悬停操作（底部两角）
  *
- * 之前解压和删除是封面角落两颗各自独立的白色方块，悬停时像两张贴纸；
- * 现在合并成一颗磨砂胶囊：固定右下角，默认只放「删除」，压缩包卡片在左侧多一颗「解压」
- * （中间一条发丝分割线），整体作为一个轻量操作组出现。
+ * 版式：不再用悬浮白底胶囊，也不再用右下角拖拽手柄——
+ *   - 原生拖拽手柄在网格里直接隐藏（列表模式仍保留拖拽）；
+ *   - 原手柄所在的卡片右下角改为灰色删除图标，只在悬停卡片时浮现，悬停按钮变警示红；
+ *   - 压缩包卡片左下角多一枚解压图标（同样灰底出现，悬停变品牌蓝），其余卡片不显示。
+ *
+ * 容器横跨卡片底部两角：透明、无底色、无阴影，仅作布局与显隐控制；
+ * 按钮本身是 20×20 透明热区 + 14px 图标，压在文字区两侧留白里，不遮挡文件名与元信息。
  *
  * 115 的全局按钮重置选择器带 3 个 ID 级权重（button:not(#\#):not(#\#):not(#\#)），
- * 会覆盖普通类选择器的 padding / border / background —— 按钮视觉属性必须 !important。
+ * 会覆盖普通类选择器写的 padding / border / background —— 按钮视觉属性必须 !important。
  */
 
-.file-grid-item > .group > .flex.justify-center {
-  position: relative;
+/* 网格视图不再需要拖拽移动：隐藏原手柄，让出右下角给删除按钮（拖拽仍可在列表模式使用） */
+.file-grid-item > .group > div.drag-handle {
+  display: none !important;
 }
 
-/* 胶囊容器 */
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions] {
+/* 横跨卡片底部两角的操作容器 */
+.file-grid-item > .group > [data-m115-grid-actions] {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  left: 0;
+  right: 0;
+  bottom: 3px;
   z-index: 35;
-  display: inline-flex !important;
-  align-items: stretch;
-  height: 26px;
+  display: flex !important;
+  align-items: center;
   box-sizing: border-box;
+  height: 20px;
   margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid rgb(15 23 42 / 8%);
-  border-radius: 8px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 96%), rgb(255 255 255 / 86%));
-  box-shadow: 0 2px 8px rgb(15 23 42 / 14%);
-  backdrop-filter: blur(8px) saturate(130%);
-  opacity: 0;
-  transform: translateY(3px) scale(.96);
-  transform-origin: bottom right;
+  padding: 0 4px;
+  background: transparent;
   pointer-events: none;
-  transition: opacity .16s ease, transform .16s ease, box-shadow .16s ease;
+  opacity: 0;
+  transition: opacity .14s ease;
 }
 
-/* 视频卡片右下角是时长 + 观看进度角标：胶囊整体上移一行，别压住角标 */
-.file-grid-item:has(.m115-grid-badges) > .group > .flex.justify-center > [data-m115-grid-actions] {
-  bottom: 27px;
-}
-
-/* 悬停卡片 / 键盘聚焦 / 胶囊内按钮聚焦时浮现 */
-.file-grid-item > .group:hover > .flex.justify-center > [data-m115-grid-actions],
-.file-grid-item > .group:focus-within > .flex.justify-center > [data-m115-grid-actions],
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions]:has(:focus-visible) {
+/* 悬停卡片 / 键盘聚焦时整组浮现 */
+.file-grid-item > .group:hover > [data-m115-grid-actions],
+.file-grid-item > .group:focus-within > [data-m115-grid-actions] {
   opacity: 1;
-  transform: none;
-  pointer-events: auto;
 }
 
-/* 卡片被勾选（批量操作中）或拖拽时退场，不抢原生手势 */
-.file-grid-item > .group:has(input[type="checkbox"]:checked) > .flex.justify-center > [data-m115-grid-actions],
-.file-grid-item > .group:has(> .drag-handle:active) > .flex.justify-center > [data-m115-grid-actions] {
+/* 卡片被勾选（批量操作中）时退场，不抢批量操作 */
+.file-grid-item > .group:has(input[type="checkbox"]:checked) > [data-m115-grid-actions] {
   display: none;
 }
 
-/* 胶囊内的图标按钮：24×24 落在 26px 高的容器里（单按钮时正好 26×26 方形，双按钮合为 50×26 胶囊） */
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions] > button {
+/* 透明图标按钮：默认灰、悬停上色 */
+.file-grid-item > .group > [data-m115-grid-actions] > button {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
   box-sizing: border-box;
-  width: 24px !important;
-  height: 24px !important;
+  width: 20px !important;
+  height: 20px !important;
   margin: 0;
   padding: 0 !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 4px !important;
   background: transparent !important;
+  color: #8a94a6 !important;
   line-height: 0;
   cursor: pointer;
   box-shadow: none !important;
-  transition: background-color .15s ease;
+  pointer-events: none;
+  transition: color .15s ease, background-color .15s ease;
 }
 
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions] > button > svg {
+.file-grid-item > .group:hover > [data-m115-grid-actions] > button,
+.file-grid-item > .group:focus-within > [data-m115-grid-actions] > button {
+  pointer-events: auto;
+}
+
+.file-grid-item > .group > [data-m115-grid-actions] > button > svg {
   width: 14px;
   height: 14px;
   display: block;
   pointer-events: none;
 }
 
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions] > [data-m115-grid-unarchive] {
+/* 解压永远贴左，删除靠 margin-left:auto 永远贴右（普通卡片只有删除时也在右侧） */
+.file-grid-item > .group > [data-m115-grid-actions] > [data-m115-grid-delete] {
+  margin-left: auto;
+}
+
+.file-grid-item > .group > [data-m115-grid-actions] > [data-m115-grid-unarchive]:hover {
   color: #2777f8 !important;
+  background: rgb(39 119 248 / 8%) !important;
 }
 
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions] > [data-m115-grid-delete] {
+.file-grid-item > .group > [data-m115-grid-actions] > [data-m115-grid-delete]:hover {
   color: #f43f5e !important;
-}
-
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions] > [data-m115-grid-unarchive]:hover {
-  background: #eff6ff !important;
-}
-
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions] > [data-m115-grid-delete]:hover {
-  background: #fff1f2 !important;
-}
-
-/* 压缩包卡片同时有解压与删除时，中间补一条发丝分割线 */
-.file-grid-item > .group > .flex.justify-center > [data-m115-grid-actions] > [data-m115-grid-unarchive] + [data-m115-grid-delete] {
-  border-left: 1px solid rgb(15 23 42 / 8%) !important;
+  background: rgb(244 63 94 / 8%) !important;
 }

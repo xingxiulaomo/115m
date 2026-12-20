@@ -1,12 +1,12 @@
 /**
- * 新版网盘 · 网格视图「第二行避让拖拽手柄」
+ * 新版网盘 · 网格视图「第二行避让右下角操作按钮」
  *
  * 文字区第二行现在承担标签色点、备注图标与原生大小/时间的混排。
  * 大多数卡片居中放得下，但当「标签 + 备注 + 视频进度/大文件大小」同时出现时，
- * 居中后的第二行右缘会压到右下角固定定位的拖拽手柄。
+ * 居中后的第二行右缘会压到右下角的悬停删除按钮（原拖拽手柄位置）。
  *
  * 这里不牺牲普通卡片的居中观感：只测量「带小标识」的卡片第二行组合宽度，
- * 仅当它按原布局居中会碰到手柄时，才给卡片打 `data-m115-row2-shift` 标记；
+ * 仅当它按原布局居中会碰到按钮时，才给卡片打 `data-m115-row2-shift` 标记；
  * grid-cover.css 据此在文字区右侧让出 16px，并用负 margin 把文件名撑回整卡居中。
  * 目录切换 / 虚拟列表复用 / 窗口缩放 / 卡片尺寸档位切换后都会重新测量。
  */
@@ -16,10 +16,10 @@ export const GRID_BADGE_ROW_ATTR = 'data-m115-grid-badge-row'
 export const GRID_ROW2_SHIFT_ATTR = 'data-m115-row2-shift'
 
 const CARD_SELECTOR = '.file-grid-item'
-/** 手柄左侧再留 2px 呼吸间距，避免亚像素舍入贴边 */
+/** 按钮左侧再留 2px 呼吸间距，避免亚像素舍入贴边 */
 const ROW2_SAFE_GAP_PX = 2
-/** 手柄不可量测时的兜底占位：右侧 8px + 宽度 12px = 手柄左缘距卡片右缘 20px */
-const DEFAULT_HANDLE_RESERVE_PX = 20
+/** 拖拽手柄隐藏后按右下角删除按钮兜底占位：右内边距 4px + 按钮宽 20px = 24px，再加 2px 呼吸 */
+const DEFAULT_HANDLE_RESERVE_PX = 26
 
 function outerWidth(el: HTMLElement, doc: Document): number {
   const rect = el.getBoundingClientRect()
@@ -32,7 +32,7 @@ function outerWidth(el: HTMLElement, doc: Document): number {
   return rect.width + marginLeft + marginRight
 }
 
-/** 判断单张卡片的第二行若保持居中是否会撞上拖拽手柄 */
+/** 判断单张卡片的第二行若保持居中是否会撞上右下角操作按钮 */
 export function gridRow2NeedsShift(card: HTMLElement, doc: Document = card.ownerDocument ?? document): boolean {
   const textCenter = card.querySelector<HTMLElement>(':scope > .group > div.text-center')
   if (!textCenter) return false

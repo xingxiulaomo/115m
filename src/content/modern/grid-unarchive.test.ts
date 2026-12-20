@@ -81,19 +81,20 @@ describe('网格解压按钮：只给压缩包', () => {
     }
   })
 
-  it('按钮挂在封面区的操作胶囊里（文字区上沿之上），不压名字与大小', () => {
-    const { card, cover } = mountCard('archive')
+  it('按钮挂在卡片底部操作容器里（.group 直接子级），不压名字与大小', () => {
+    const { card } = mountCard('archive')
     decorateGridCard(card)
+    const group = card.querySelector('.group')
     const button = card.querySelector(BTN) as HTMLElement
     expect(button.parentElement?.hasAttribute(GRID_ACTIONS_ATTR)).toBe(true)
-    expect(button.parentElement?.parentElement).toBe(cover)
+    expect(button.parentElement?.parentElement).toBe(group)
     expect(button.closest('.text-center')).toBeNull()
     // 图标取 115 原生「更多 → 文件筛选 → 压缩包」同款 14×14 图标
     expect(button.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 14 14')
     expect(button.querySelector('svg path')?.getAttribute('d')).toContain('M5.156 1c.28 0')
   })
 
-  it('与删除按钮共用同一颗操作胶囊：解压在左、删除在右', () => {
+  it('与删除按钮共用底部操作容器：解压在左、删除在右', () => {
     const { card } = mountCard('archive')
     decorateGridCard(card)
     decorateGridDeleteButton(card)

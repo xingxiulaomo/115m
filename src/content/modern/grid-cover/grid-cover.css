@@ -312,14 +312,7 @@ html[data-m115-grid-badge-row] .file-grid-item[data-m115-row2-shift] > .group > 
   border-radius: 3px !important;
 }
 
-.file-grid-item > .group > div.drag-handle {
-  top: auto !important;
-  bottom: 8px !important;
-  right: 8px !important;
-  left: auto !important;
-  background: transparent !important;
-  z-index: 30 !important;
-}
+/* 拖拽手柄已在网格视图隐藏（见 grid-hover-actions.css），右下角让给悬停删除按钮 */
 
 .file-grid-item > .group > div.flex.justify-center > div.relative > div.absolute[style*="icon_star_type"] {
   top: 6px !important;

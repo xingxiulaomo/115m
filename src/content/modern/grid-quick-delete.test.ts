@@ -56,8 +56,8 @@ describe('网格卡片悬停快捷删除', () => {
     resetModernSettings()
   })
 
-  it('注入封面区的悬停操作胶囊（而不是文字区）', () => {
-    const { card, cover } = mountCard('f1')
+  it('注入卡片底部操作容器（位于 .group 直接子级）', () => {
+    const { card, group } = mountCard('f1')
     expect(decorateGridDeleteButton(card)).toBe(true)
 
     const button = card.querySelector(BTN) as HTMLElement
@@ -67,7 +67,7 @@ describe('网格卡片悬停快捷删除', () => {
     expect(button.querySelector('svg path')?.getAttribute('d')).toBe('M18 5v2h-2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7H2V5zm-4 2H6v9h8zM7 2h6v2H7z')
     expect(button.classList.contains(GRID_DELETE_CLASS)).toBe(true)
     expect(button.parentElement?.hasAttribute(GRID_ACTIONS_ATTR)).toBe(true)
-    expect(button.parentElement?.parentElement).toBe(cover)
+    expect(button.parentElement?.parentElement).toBe(group)
     expect(button.closest('.text-center')).toBeNull()
   })
 
