@@ -1,0 +1,63 @@
+/*
+ * 新版网盘 · 网格模式「原生 / 大图」尺寸胶囊
+ *
+ * 锚点：原生 [data-netdisk-view] 列表/网格切换器（下沿居中）；
+ * 宿主：工具栏外层 relative 容器，网格模式下垫出 28px 预留带，
+ *       让胶囊悬浮在预留带里，不压标签行 / 面包屑。
+ * 配色对齐原生工具栏：浅灰描边、白色底、#EEF0FF 选中块 + 主题蓝文字。
+ */
+
+[data-m115-grid-size-anchor] {
+  position: relative;
+}
+
+/* 原生工具栏 32px + 胶囊预留带 28px */
+[data-m115-grid-size-host] {
+  min-height: 60px !important;
+}
+
+[data-m115-grid-size-pill] {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 2px;
+  border: 1px solid #d1d4d6;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  white-space: nowrap;
+}
+
+/* 115 全局 button 规则提权，盒模型相关样式一律 !important */
+[data-m115-grid-size-pill] .m115-grid-size-btn {
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 7px !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  background: transparent !important;
+  color: #5a6068 !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 16px !important;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+[data-m115-grid-size-pill] .m115-grid-size-btn:hover {
+  background: #f3f4f6 !important;
+  color: #1f2937 !important;
+}
+
+[data-m115-grid-size-pill] .m115-grid-size-btn.is-active {
+  background: #eef0ff !important;
+  color: #2563eb !important;
+}

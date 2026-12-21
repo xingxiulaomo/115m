@@ -4,6 +4,7 @@ import { initModernListCover } from './list-cover'
 import { initModernGridCover } from './grid-cover'
 import { initModernGridOpen } from './grid-open'
 import { initModernGridToolbar } from './grid-toolbar'
+import { initModernGridSizePill } from './grid-size-pill'
 import { initModernGridQuickDelete } from './grid-quick-delete'
 import { initModernGridQuickMove } from './grid-quick-move'
 import { initModernGridUnarchive } from './grid-unarchive'
@@ -41,6 +42,8 @@ export function initModern(doc: Document = document) {
   initModernGridOpen(doc)
   // 2.7 网格视图顶部工具栏：全选当前页 + 四字段排序（对齐列表顶栏，排序走原生 FileList 回调）
   initModernGridToolbar(doc)
+  // 2.75 网格模式视图切换下方「原生 / 大图」尺寸胶囊：只改 gridCardSize，封面档位随设置联动
+  initModernGridSizePill(doc)
   // 2.8 网格卡片悬停「删除」胶囊：走原生 on_delete 确认框，快捷删除到回收站
   initModernGridQuickDelete(doc)
   // 2.9 网格卡片左下角「移动到…」：走原生 on_move 文件选择器（压缩包让位给解压）
