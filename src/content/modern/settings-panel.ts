@@ -393,10 +393,10 @@ function renderUnarchiveSection(doc: Document): HTMLElement {
 }
 
 /**
- * 新版「悬浮菜单」页
+ * 新版「列表悬浮菜单」页
  *
- * 行悬浮菜单的自定义配置独立成页：候选多（9 个动作 + 5 个可隐藏原生按钮），
- * 挤在「功能开关」里把页面拉得过长。
+ * 只作用于列表行的悬浮菜单（网格卡片走底部两角图标，不在此配置）；
+ * 候选多（9 个动作 + 5 个可隐藏原生按钮），挤在「功能开关」里会把页面拉长。
  */
 export function renderModernQuickMenuPane(doc: Document, container: HTMLElement) {
   const pane = doc.createElement('div')
@@ -511,7 +511,7 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
   const items: ModernSettingsTab[] = [
     { id: 'nav', label: '侧栏导航', render: () => renderModernNavPane(doc, body) },
     { id: 'features', label: '功能开关', render: () => renderModernFeaturePane(doc, body) },
-    { id: 'quickMenu', label: '悬浮菜单', render: () => renderModernQuickMenuPane(doc, body) },
+    { id: 'quickMenu', label: '列表悬浮菜单', render: () => renderModernQuickMenuPane(doc, body) },
     { id: 'about', label: '关于', render: () => renderModernAboutPane(doc, body) },
   ]
 
@@ -580,7 +580,7 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
 }
 
 /**
- * 悬浮菜单快捷按钮区块
+ * 列表悬浮菜单快捷按钮区块（仅列表行；网格卡片走底部两角图标）
  *
  * 两组多选芯片：
  *   - 「隐藏原生按钮」：把悬浮菜单里用不上的原生按钮藏掉（下载/删除/更多不可藏）；
@@ -599,11 +599,11 @@ function renderQuickMenuSection(doc: Document): HTMLElement {
 
   const title = doc.createElement('span')
   title.className = 'm115-pane-title'
-  title.textContent = '悬浮菜单'
+  title.textContent = '列表悬浮菜单'
 
   const hint = doc.createElement('span')
   hint.className = 'm115-pane-hint'
-  hint.textContent = `快捷按钮走「更多」原生弹窗；行宽有限，最多 ${MAX_QUICK_MENU_EXTRA} 个，选满后其余锁定`
+  hint.textContent = `仅列表模式；隐藏不用的原生按钮，或从「更多」添加快捷按钮（最多 ${MAX_QUICK_MENU_EXTRA} 个）`
   head.appendChild(title)
   head.appendChild(hint)
 
@@ -690,7 +690,7 @@ function renderQuickMenuSection(doc: Document): HTMLElement {
   const renderChips = () => {
     const settings = getModernSettings()
     slot.replaceChildren(
-      buildChipGroup('隐藏原生', QUICK_MENU_HIDEABLE, 'quickMenuHide', settings.quickMenuHide, commitHide),
+      buildChipGroup('隐藏原生按钮', QUICK_MENU_HIDEABLE, 'quickMenuHide', settings.quickMenuHide, commitHide),
       buildChipGroup('快捷按钮', QUICK_MENU_EXTRA_CATALOG, 'quickMenuExtra', settings.quickMenuExtra, commitExtra, MAX_QUICK_MENU_EXTRA),
     )
   }

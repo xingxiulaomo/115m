@@ -82,17 +82,17 @@ describe('新版设置 · 功能开关按场景分区', () => {
   })
 })
 
-describe('新版设置 · 悬浮菜单计数与上限', () => {
+describe('新版设置 · 列表悬浮菜单计数与上限', () => {
   it('快捷按钮展示实时计数', () => {
     const container = mount()
-    openTab(container, '悬浮菜单')
+    openTab(container, '列表悬浮菜单')
     expect(container.querySelector('.m115-chip-count')?.textContent).toBe('2/4')
   })
 
   it('选满 4 个后其余芯片锁定且点击无效；去掉一个即解锁', () => {
     updateModernSettings({ quickMenuExtra: ['tag', 'comment', 'rating', 'copy'] })
     const container = mount()
-    openTab(container, '悬浮菜单')
+    openTab(container, '列表悬浮菜单')
 
     expect(container.querySelector('.m115-chip-count')?.textContent).toBe('4/4')
     const locked = Array.from(container.querySelectorAll<HTMLElement>('.m115-chip.is-locked'))
