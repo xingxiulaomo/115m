@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { masterBlobMemoryStore } from '../stream/stream-builder'
 
-const { mockState, MockBaseLoader, MockHls } = vi.hoisted(() => {
+const { mockState, MockHls } = vi.hoisted(() => {
   const superLoadSpy = vi.fn()
 
   class BaseLoader {
@@ -174,7 +174,10 @@ describe('HlsEngine', () => {
 
     engine.attach(video, blobUrl)
     const hls = mockState.instances[0]
-    const LoaderCtor = hls.config.pLoader as new (cfg: unknown) => InstanceType<typeof MockBaseLoader>
+    const LoaderCtor = hls.config.pLoader as new (cfg: unknown) => {
+      load: (context: { url: string }, config: unknown, callbacks: unknown) => void
+      abort: () => void
+    }
     const loader = new LoaderCtor(hls.config)
 
     const onSuccess = vi.fn()

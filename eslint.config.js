@@ -27,5 +27,12 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       'no-undef': 'off', // TypeScript handles this
     },
+  },
+  {
+    // 测试里常构造任意形状的 mock 数据，显式 any 放行；生产代码继续保留告警
+    files: ['src/**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
   }
 );
