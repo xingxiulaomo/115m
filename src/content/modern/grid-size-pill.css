@@ -1,9 +1,9 @@
 /*
  * 新版网盘 · 网格模式「原生 / 大图」尺寸胶囊
  *
- * 锚点：原生 [data-netdisk-view] 列表/网格切换器（下沿居中）；
- * 宿主：工具栏外层 relative 容器，网格模式下垫出 28px 预留带，
- *       让胶囊悬浮在预留带里，不压标签行 / 面包屑。
+ * 锚点：原生 [data-netdisk-view] 列表/网格切换器；
+ * 位置：切换器左侧的工具栏空白区，绝对定位、垂直居中——
+ *       不占位、不下推标签行 / 面包屑，切换器本身也不移位。
  * 配色对齐原生工具栏：浅灰描边、白色底、#EEF0FF 选中块 + 主题蓝文字。
  */
 
@@ -11,16 +11,11 @@
   position: relative;
 }
 
-/* 原生工具栏 32px + 胶囊预留带 28px */
-[data-m115-grid-size-host] {
-  min-height: 60px !important;
-}
-
 [data-m115-grid-size-pill] {
   position: absolute;
-  top: calc(100% + 5px);
-  left: 50%;
-  transform: translateX(-50%);
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 20;
   display: flex;
   align-items: center;

@@ -5,7 +5,6 @@ vi.mock('./grid-size-pill.css?inline', () => ({ default: '/* grid size pill css 
 
 import {
   GRID_SIZE_ANCHOR_ATTR,
-  GRID_SIZE_HOST_ATTR,
   GRID_SIZE_PILL_ATTR,
   GRID_SIZE_STYLE_ID,
   initModernGridSizePill,
@@ -69,15 +68,14 @@ afterEach(() => {
 })
 
 describe('网格尺寸胶囊 · 挂载与位置', () => {
-  it('网格模式下挂在视图切换器正下方，并给工具栏宿主预留高度带', () => {
-    const { host, viewGroup } = mount('grid')
+  it('网格模式下挂在视图切换器内，绝对定位不占布局', () => {
+    const { viewGroup } = mount('grid')
     const off = initModernGridSizePill(document)
     try {
       const pill = document.querySelector(PILL) as HTMLElement
       expect(pill).not.toBeNull()
       expect(pill.parentElement).toBe(viewGroup)
       expect(viewGroup.hasAttribute(GRID_SIZE_ANCHOR_ATTR)).toBe(true)
-      expect(host.hasAttribute(GRID_SIZE_HOST_ATTR)).toBe(true)
       expect(document.getElementById(GRID_SIZE_STYLE_ID)).not.toBeNull()
 
       const buttons = Array.from(pill.querySelectorAll('button'))
@@ -90,12 +88,11 @@ describe('网格尺寸胶囊 · 挂载与位置', () => {
     }
   })
 
-  it('列表模式不出现胶囊，也不预留高度带', () => {
-    const { host } = mount('list')
+  it('列表模式不出现胶囊', () => {
+    mount('list')
     const off = initModernGridSizePill(document)
     try {
       expect(document.querySelector(PILL)).toBeNull()
-      expect(host.hasAttribute(GRID_SIZE_HOST_ATTR)).toBe(false)
     }
     finally {
       off()
@@ -115,7 +112,7 @@ describe('网格尺寸胶囊 · 挂载与位置', () => {
   })
 
   it('列表 / 网格切换时跟随增删', async () => {
-    const { host, area } = mount('list')
+    const { area } = mount('list')
     const off = initModernGridSizePill(document)
     try {
       expect(document.querySelector(PILL)).toBeNull()
@@ -126,13 +123,11 @@ describe('网格尺寸胶囊 · 挂载与位置', () => {
       area.appendChild(item)
       await waitFrame()
       expect(document.querySelector(PILL)).not.toBeNull()
-      expect(host.hasAttribute(GRID_SIZE_HOST_ATTR)).toBe(true)
 
       item.remove()
       area.style.display = 'block'
       await waitFrame()
       expect(document.querySelector(PILL)).toBeNull()
-      expect(host.hasAttribute(GRID_SIZE_HOST_ATTR)).toBe(false)
     }
     finally {
       off()
@@ -177,12 +172,11 @@ describe('网格尺寸胶囊 · 档位切换', () => {
   })
 
   it('dispose 移除胶囊、属性与样式，DOM 总线退订', () => {
-    const { host, viewGroup } = mount('grid')
+    const { viewGroup } = mount('grid')
     const off = initModernGridSizePill(document)
     off()
 
     expect(document.querySelector(PILL)).toBeNull()
-    expect(host.hasAttribute(GRID_SIZE_HOST_ATTR)).toBe(false)
     expect(viewGroup.hasAttribute(GRID_SIZE_ANCHOR_ATTR)).toBe(false)
     expect(document.getElementById(GRID_SIZE_STYLE_ID)).toBeNull()
   })

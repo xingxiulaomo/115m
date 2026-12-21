@@ -1,13 +1,13 @@
 /**
- * 网格模式 · 视图切换下方的「原生 / 大图」尺寸胶囊
+ * 网格模式 · 视图切换左侧的「原生 / 大图」尺寸胶囊
  *
- * 位置：原生 `[data-netdisk-view]` 列表/网格切换器正下方居中，
+ * 位置：原生 `[data-netdisk-view]` 列表/网格切换器的**同一行左侧空白区**，
+ * 绝对定位、垂直居中，不做任何布局占位——切换器位置不动，标签行 / 面包屑也不下移。
  * 只在网格模式出现，切回列表随网格节点一起消失。
  *
- * 为什么要额外辟一条高度带：
- *   切换器正下方是标签行与面包屑（`mt-4` 起），胶囊直接绝对定位会压住它们；
- *   因此网格模式下给工具栏外层（`relative` 容器）加 `min-height` 预留 28px，
- *   胶囊悬浮在预留带内，标签行 / 面包屑整体下移，互不遮挡。
+ * 为什么不是切换器正下方：
+ *   下方紧贴标签行与面包屑，悬浮会压住内容；想不压就只能强加一条高度带，
+ *   又会让整个头部多出一行。同一行左侧是工具栏唯一的空白区，零位移零遮挡。
  *
  * 数据：读写 ModernSettings.gridCardSize，与设置面板是同一个键；
  * 封面 `_200` / `_800` 的升级由 grid-cover 订阅设置后自行处理，这里不重复实现。
@@ -26,7 +26,6 @@ import {
 } from './settings'
 
 export const GRID_SIZE_PILL_ATTR = 'data-m115-grid-size-pill'
-export const GRID_SIZE_HOST_ATTR = 'data-m115-grid-size-host'
 export const GRID_SIZE_ANCHOR_ATTR = 'data-m115-grid-size-anchor'
 export const GRID_SIZE_STYLE_ID = 'm115-modern-grid-size-pill-css'
 export const GRID_SIZE_PILL_CLASS = 'm115-grid-size-pill'
@@ -59,9 +58,8 @@ export function initModernGridSizePill(doc: Document = document): () => void {
   let pill: HTMLDivElement | null = null
   const buttons = new Map<GridCardSize, HTMLButtonElement>()
 
-  /** 当前锚点（视图切换器）与宿主（工具栏外层 relative 容器） */
+  /** 当前锚点（视图切换器） */
   let anchor: HTMLElement | null = null
-  let host: HTMLElement | null = null
 
   const ensureStyle = () => {
     if (styleEl) return
@@ -110,13 +108,11 @@ export function initModernGridSizePill(doc: Document = document): () => void {
     return el
   }
 
-  /** 移出文档并清掉锚点 / 宿主属性（切回列表或销毁时） */
+  /** 移出文档并清掉锚点属性（切回列表或销毁时） */
   const teardown = () => {
     pill?.remove()
     anchor?.removeAttribute(GRID_SIZE_ANCHOR_ATTR)
-    host?.removeAttribute(GRID_SIZE_HOST_ATTR)
     anchor = null
-    host = null
   }
 
   const findViewGroup = (): HTMLElement | null => {
@@ -141,13 +137,6 @@ export function initModernGridSizePill(doc: Document = document): () => void {
 
     ensureStyle()
     if (!pill) pill = buildPill()
-
-    const nextHost = group.closest(TOOLBAR_SELECTOR)?.parentElement ?? null
-    if (host !== nextHost) {
-      host?.removeAttribute(GRID_SIZE_HOST_ATTR)
-      host = nextHost
-    }
-    host?.setAttribute(GRID_SIZE_HOST_ATTR, '1')
 
     if (anchor !== group) {
       anchor?.removeAttribute(GRID_SIZE_ANCHOR_ATTR)
