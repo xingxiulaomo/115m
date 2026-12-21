@@ -507,6 +507,8 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
 
   const body = doc.createElement('div')
   body.className = 'm115-settings-tabbody'
+  body.id = 'm115-settings-tabpanel'
+  body.setAttribute('role', 'tabpanel')
 
   const items: ModernSettingsTab[] = [
     { id: 'nav', label: '侧栏导航', render: () => renderModernNavPane(doc, body) },
@@ -538,11 +540,16 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
     body.addEventListener('transitionend', done)
   }
 
+  let activeId = items[0].id
+
   const show = (id: string) => {
+    activeId = id
     for (const [key, el] of tabEls) {
       const active = key === id
       el.classList.toggle('is-active', active)
       el.setAttribute('aria-selected', String(active))
+      el.tabIndex = active ? 0 : -1
+      if (active) body.setAttribute('aria-labelledby', el.id)
     }
 
     const previousHeight = body.isConnected ? body.offsetHeight : 0
@@ -557,16 +564,33 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
     const tab = doc.createElement('div')
     tab.className = 'm115-settings-tab'
     tab.dataset.id = item.id
+    tab.id = `m115-settings-tab-${item.id}`
     tab.setAttribute('role', 'tab')
-    tab.tabIndex = 0
+    tab.setAttribute('aria-controls', body.id)
+    tab.tabIndex = -1
     tab.textContent = item.label
 
     const activate = () => show(item.id)
     tab.addEventListener('click', activate)
     tab.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        activate()
+        return
+      }
+
+      // 方向键循环切页签（roving tabindex：焦点跟着激活项走）
+      const current = items.findIndex(entry => entry.id === activeId)
+      let nextIndex = -1
+      if (event.key === 'ArrowRight') nextIndex = (current + 1) % items.length
+      else if (event.key === 'ArrowLeft') nextIndex = (current - 1 + items.length) % items.length
+      else if (event.key === 'Home') nextIndex = 0
+      else if (event.key === 'End') nextIndex = items.length - 1
+      if (nextIndex === -1) return
       event.preventDefault()
-      activate()
+      const next = items[nextIndex]
+      show(next.id)
+      tabEls.get(next.id)?.focus()
     })
 
     tabEls.set(item.id, tab)
