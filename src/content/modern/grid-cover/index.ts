@@ -512,15 +512,14 @@ function applyMemoSrc(img: HTMLImageElement, memoUrl: string, freshUrl: string):
 export type GridCoverVariant = '200' | '800'
 
 /**
- * 网格封面目标档位：只有「大图」档 + 用户开启高清封面时升到 `_800`，其余保持 `_200`
+ * 网格封面目标档位：大图档内建高清 `_800`，原生档保持 `_200`
  *
  * 实测 115 缩略图服务只认 `_100` / `_200` / `_800` / `_0`，不存在 `_400`；
- * `_800` 体积约 168KB（是 `_200` 14KB 的 12 倍），因此默认关闭、按需开启。
+ * `_800` 体积约 168KB（是 `_200` 14KB 的 12 倍），用流量换清晰是大图档的固有语义，
+ * 不再单独设开关；想省流量直接切回原生档。
  */
-export function gridCoverVariant(
-  settings: { gridCardSize: GridCardSize, gridCoverHd: boolean },
-): GridCoverVariant {
-  return settings.gridCoverHd && settings.gridCardSize === 'large' ? '800' : '200'
+export function gridCoverVariant(settings: { gridCardSize: GridCardSize }): GridCoverVariant {
+  return settings.gridCardSize === 'large' ? '800' : '200'
 }
 
 export function upgradeGridThumb(img: HTMLImageElement, variant: GridCoverVariant = '200'): boolean {
@@ -528,7 +527,7 @@ export function upgradeGridThumb(img: HTMLImageElement, variant: GridCoverVarian
   const sourceVariant = thumbVariantOf(src)
   if (!src || !sourceVariant) return false
   // 默认档只把 115 原生给的 _100 升到 _200，绝不动已经是 _800/_0 的图；
-  // 高清档允许把已在显示的 _200 再升到 _800，但同样不做降级（关开关后已有 800 保留）
+  // 高清档允许把已在显示的 _200 再升到 _800，但同样不做降级（切回原生档后已有 800 保留）
   const canUpgrade = variant === '800'
     ? sourceVariant === '100' || sourceVariant === '200'
     : sourceVariant === '100'

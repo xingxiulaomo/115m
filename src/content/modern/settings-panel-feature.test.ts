@@ -16,14 +16,18 @@ function openTab(container: HTMLElement, label: string): void {
   tab?.click()
 }
 
-function cards(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>('.m115-feature-card'))
+function sectionOf(container: HTMLElement, title: string): HTMLElement {
+  const section = Array.from(container.querySelectorAll<HTMLElement>('.m115-pane-section'))
+    .find(el => el.querySelector('.m115-pane-title')?.textContent === title)
+  if (!section) throw new Error(`section not found: ${title}`)
+  return section
 }
 
-function cardOf(container: HTMLElement, title: string): HTMLElement {
-  const card = cards(container).find(c => c.querySelector('.m115-feature-card-title')?.textContent === title)
-  if (!card) throw new Error(`card not found: ${title}`)
-  return card
+function rowOf(container: HTMLElement, label: string): HTMLElement {
+  const row = Array.from(container.querySelectorAll<HTMLElement>('.m115-lc-row'))
+    .find(el => el.querySelector('.m115-lc-label')?.textContent === label)
+  if (!row) throw new Error(`row not found: ${label}`)
+  return row
 }
 
 // jsdom 默认 url 下 localStorage 不可用，设置仓库会降级回默认值；用内存桩顶替
@@ -43,13 +47,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('新版设置 · 功能开关双列卡片', () => {
-  it('只保留 4 个有真实权衡的控件，纯增强开关不再渲染', () => {
+describe('新版设置 · 功能开关按场景分区', () => {
+  it('分为网格模式与压缩包解压，共 3 个控件；纯增强不再渲染', () => {
     const container = mount()
     openTab(container, '功能开关')
 
-    expect(cards(container).map(c => c.querySelector('.m115-feature-card-title')?.textContent))
-      .toEqual(['卡片尺寸', '高清封面', '单击卡片直接打开', '解压后删除原压缩包'])
+    const titles = Array.from(container.querySelectorAll('.m115-pane-section .m115-pane-title'))
+      .map(el => el.textContent)
+    expect(titles).toEqual(['网格模式', '压缩包解压'])
+
+    const labels = Array.from(container.querySelectorAll('.m115-lc-label')).map(el => el.textContent)
+    expect(labels).toEqual(['卡片尺寸', '单击卡片直接打开', '解压后删除原压缩包'])
 
     const text = container.textContent ?? ''
     for (const gone of [
@@ -61,58 +69,44 @@ describe('新版设置 · 功能开关双列卡片', () => {
     ]) {
       expect(text).not.toContain(gone)
     }
+
+    // 高清封面不再有独立开关：整页只剩「单击打开」「解压后删除」两个开关
+    expect(container.querySelectorAll('.m115-lc-row .m115-toggle-switch input')).toHaveLength(2)
+    const gridSection = sectionOf(container, '网格模式')
+    expect(gridSection.querySelector('.m115-size-seg')).not.toBeNull()
+    expect(gridSection.textContent).toContain('大图档自动使用高清封面')
   })
 
-  it('原生档高清封面联动禁用；切大图后启用并写盘', () => {
+  it('切大图：写盘并提示内建高清封面；切回原生恢复提示', () => {
     const container = mount()
     openTab(container, '功能开关')
+    const gridSection = sectionOf(container, '网格模式')
+    const note = gridSection.querySelector('.m115-lc-note') as HTMLElement
+    expect(note.textContent).toContain('当前 120 × 184；大图档才会使用高清封面')
 
-    const hdCard = cardOf(container, '高清封面')
-    const hdInput = hdCard.querySelector('input') as HTMLInputElement
-    expect(hdInput.disabled).toBe(true)
-    expect(hdCard.classList.contains('is-disabled')).toBe(true)
-
-    const largeBtn = Array.from(container.querySelectorAll<HTMLElement>('.m115-size-seg-btn'))
+    const largeBtn = Array.from(gridSection.querySelectorAll<HTMLElement>('.m115-size-seg-btn'))
       .find(b => b.textContent === '大图')
     largeBtn?.click()
     expect(getModernSettings().gridCardSize).toBe('large')
-    expect(hdInput.disabled).toBe(false)
-    expect(hdCard.classList.contains('is-disabled')).toBe(false)
-    expect(cardOf(container, '卡片尺寸').querySelector('.m115-feature-card-note')?.textContent)
-      .toContain('144 × 220')
+    expect(note.textContent).toContain('当前 144 × 220；已自动使用高清封面')
 
-    hdInput.checked = true
-    hdInput.dispatchEvent(new Event('change', { bubbles: true }))
-    expect(getModernSettings().gridCoverHd).toBe(true)
-  })
-
-  it('大图档进入面板时高清封面可用，切回原生立即禁用', () => {
-    updateModernSettings({ gridCardSize: 'large', gridCoverHd: true })
-    const container = mount()
-    openTab(container, '功能开关')
-
-    const hdInput = cardOf(container, '高清封面').querySelector('input') as HTMLInputElement
-    expect(hdInput.disabled).toBe(false)
-    expect(hdInput.checked).toBe(true)
-
-    const nativeBtn = Array.from(container.querySelectorAll<HTMLElement>('.m115-size-seg-btn'))
+    const nativeBtn = Array.from(gridSection.querySelectorAll<HTMLElement>('.m115-size-seg-btn'))
       .find(b => b.textContent === '原生')
     nativeBtn?.click()
-    expect(hdInput.disabled).toBe(true)
-    // 禁用只锁 UI，不改动存值
-    expect(getModernSettings().gridCoverHd).toBe(true)
+    expect(getModernSettings().gridCardSize).toBe('native')
+    expect(note.textContent).toContain('大图档才会使用高清封面')
   })
 
   it('行为开关写盘：单击打开 / 解压后删除', () => {
     const container = mount()
     openTab(container, '功能开关')
 
-    const clickInput = cardOf(container, '单击卡片直接打开').querySelector('input') as HTMLInputElement
+    const clickInput = rowOf(container, '单击卡片直接打开').querySelector('input') as HTMLInputElement
     clickInput.checked = false
     clickInput.dispatchEvent(new Event('change', { bubbles: true }))
     expect(getModernSettings().gridClickOpen).toBe(false)
 
-    const deleteInput = cardOf(container, '解压后删除原压缩包').querySelector('input') as HTMLInputElement
+    const deleteInput = rowOf(container, '解压后删除原压缩包').querySelector('input') as HTMLInputElement
     deleteInput.checked = true
     deleteInput.dispatchEvent(new Event('change', { bubbles: true }))
     expect(getModernSettings().deleteArchiveAfterExtraction).toBe(true)

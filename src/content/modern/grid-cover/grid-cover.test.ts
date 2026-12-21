@@ -242,10 +242,9 @@ describe('upgradeGridThumb 单张升档', () => {
     expect(mid.getAttribute('src')).toBe('https://thumb.115.com/thumb/CC/DD_800?s=1&t=2')
   })
 
-  it('目标档位只在「大图」+ 高清开关同时开启时选 _800', () => {
-    expect(gridCoverVariant({ gridCardSize: 'native', gridCoverHd: true })).toBe('200')
-    expect(gridCoverVariant({ gridCardSize: 'large', gridCoverHd: false })).toBe('200')
-    expect(gridCoverVariant({ gridCardSize: 'large', gridCoverHd: true })).toBe('800')
+  it('目标档位跟随尺寸档：大图内建 _800，原生保持 _200', () => {
+    expect(gridCoverVariant({ gridCardSize: 'native' })).toBe('200')
+    expect(gridCoverVariant({ gridCardSize: 'large' })).toBe('800')
   })
 })
 
