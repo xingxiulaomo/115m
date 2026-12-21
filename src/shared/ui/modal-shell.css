@@ -1,0 +1,151 @@
+/*
+ * 115m 设置弹窗外壳（零业务）
+ *
+ * 只保留外壳与通用控件：遮罩、面板、标题栏、关闭键、内容区、微型开关。
+ * 具体页签 / 业务区块的样式在各版自己的 CSS 里（新版是 modern/settings-panel.css）。
+ */
+
+.m115-settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: m115-settings-fade-in 0.15s ease-out;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  user-select: none;
+}
+
+@keyframes m115-settings-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.m115-settings-panel {
+  width: 620px;
+  max-width: calc(100vw - 32px);
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  animation: m115-settings-scale-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+@keyframes m115-settings-scale-in {
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Header */
+.m115-settings-header {
+  height: 52px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.m115-settings-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m115-settings-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  letter-spacing: -0.2px;
+}
+
+.m115-settings-close-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  transition: all 0.12s ease;
+}
+
+.m115-settings-close-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.m115-settings-close-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+/* Body */
+.m115-settings-body {
+  padding: 16px 20px 20px 20px;
+  box-sizing: border-box;
+}
+
+/* Micro Switch（侧栏导航 / 功能开关共用） */
+.m115-toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.m115-toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  position: absolute;
+}
+
+.m115-toggle-slider {
+  position: absolute;
+  inset: 0;
+  background-color: #cbd5e1;
+  border-radius: 20px;
+  transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.m115-toggle-slider::before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 2px;
+  top: 2px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.m115-toggle-switch input:checked + .m115-toggle-slider {
+  background-color: #2563eb;
+}
+
+.m115-toggle-switch input:checked + .m115-toggle-slider::before {
+  transform: translateX(16px);
+}
+
+.m115-toggle-switch input:focus-visible + .m115-toggle-slider {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}

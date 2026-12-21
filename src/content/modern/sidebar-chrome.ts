@@ -1,5 +1,5 @@
 import { openModernSettingsPanel } from './settings-modal'
-import settingsCss from '../ui/settings-modal.css?inline'
+import settingsCss from '../../shared/ui/modal-shell.css?inline'
 
 export const MODERN_PREHIDE_ID = 'm115-modern-sidebar-prehide'
 export const MODERN_SETTINGS_CSS_ID = 'm115-modern-settings-css'

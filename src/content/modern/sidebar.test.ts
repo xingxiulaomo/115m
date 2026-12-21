@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-vi.mock('../ui/settings-modal.css?inline', () => ({ default: '' }))
+vi.mock('../../shared/ui/modal-shell.css?inline', () => ({ default: '' }))
 
 import {
   initModernSidebar,

@@ -19,9 +19,6 @@ const CLOSE_ICON_SVG = `<svg viewBox="0 0 16 16" width="16" height="16" fill="no
 
 export interface ModalShellOptions {
   title: string
-  version?: string
-  /** 点底部「关于」时触发（用于「关于」浮层） */
-  onAboutClick?: (anchor: HTMLElement) => void
   /** 主内容渲染 */
   render: (container: HTMLElement) => void
   /** 标题栏右侧的额外动作按钮，位于关闭按钮左侧 */
@@ -98,25 +95,6 @@ export function openModalShell(doc: Document = document, options: ModalShellOpti
   const body = doc.createElement('div')
   body.className = 'm115-settings-body'
 
-  // ---- Footer：右下角版本号标签，点击看「关于」 ----
-  let footer: HTMLElement | null = null
-  if (options.version) {
-    footer = doc.createElement('div')
-    footer.className = 'm115-settings-footer'
-
-    const badge = doc.createElement('span')
-    badge.className = 'm115-settings-badge'
-    badge.textContent = `v${options.version}`
-
-    if (options.onAboutClick) {
-      badge.classList.add('is-clickable')
-      badge.title = '关于 115m'
-      makeActivatable(badge, () => options.onAboutClick?.(badge))
-    }
-
-    footer.appendChild(badge)
-  }
-
   // ---- 关闭逻辑 ----
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) closeModalShell(doc)
@@ -138,7 +116,6 @@ export function openModalShell(doc: Document = document, options: ModalShellOpti
   // ---- 组装 ----
   panel.appendChild(header)
   panel.appendChild(body)
-  if (footer) panel.appendChild(footer)
   overlay.appendChild(panel)
 
   options.render(body)
