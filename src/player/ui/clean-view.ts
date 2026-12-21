@@ -8,6 +8,7 @@ import themeCss from './theme.css?inline'
 import { bufferedGradient } from './buffered-bar'
 import { Icons } from '../../shared/icons'
 import { escapeHtml } from '../../shared/utils'
+import { debugLog } from '../services/debug'
 import type { PlayerCore } from '../controller/player-core'
 import type { PlayerState } from '../state/player-state'
 import type { ContentState } from '../state/content-state'
@@ -1084,7 +1085,7 @@ export function mountCleanView(options: CleanViewOptions) {
       favBtn.innerHTML = c.isFavorite ? Icons.StarFilled() : Icons.Star()
     }
     if (!p || c.path !== p.path) {
-      console.info('[115m][move] render crumbs', c.path)
+      debugLog('[115m][move] render crumbs', c.path)
       renderCrumbs(c.path)
     }
     if (!p || c.playlist !== p.playlist || c.pickCode !== p.pickCode) {

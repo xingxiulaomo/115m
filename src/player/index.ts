@@ -4,6 +4,7 @@ import { PlayerCore } from './controller/player-core'
 import { PlaybackSession } from './controller/session'
 import { bindKeyboard } from './adapters/keyboard'
 import { exitPlayer } from './services/exit'
+import { debugLog } from './services/debug'
 import { loadVolumePreference } from './services/history'
 import type { NavigateToVideoOptions } from './services/player-query'
 import type { OverlayPathItem, OverlayTagItem, PlayerTagContext } from './types/overlay-types'
@@ -230,7 +231,7 @@ export async function ignitePlayer(options: IgnitePlayerOptions = {}): Promise<(
     const loading = document.getElementById('loading')
     if (loading) loading.style.display = 'none'
 
-    console.log('[115m-v2] 原生 HTML5 Video + hls.js 直驱挂载成功:', initial)
+    debugLog('[115m-v2] 原生 HTML5 Video + hls.js 直驱挂载成功:', initial)
     options.onReady?.({ cid: session.content.get().cid })
     return disposePlayer
   }

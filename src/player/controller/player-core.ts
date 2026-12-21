@@ -7,6 +7,7 @@
 import { Store } from '../state/store'
 import { initialPlayerState, type AudioTrackInfo, type BufferedRange, type PlayerState } from '../state/player-state'
 import { isCompletedPlayback, loadVolumePreference, saveVolumePreference } from '../services/history'
+import { debugLog } from '../services/debug'
 import { HlsEngine } from './hls-engine'
 
 export type MediaErrorReason =
@@ -589,7 +590,7 @@ export class PlayerCore {
     }
 
     const withFragment = !isHls && startAt > 1 ? `${src}#t=${Math.floor(startAt)}` : src
-    console.log(`[115m-hist] load: startAt=${Math.floor(startAt)} isHls=${isHls} frag=${withFragment !== src} src=...${src.slice(-40)}`)
+    debugLog(`[115m-hist] load: startAt=${Math.floor(startAt)} isHls=${isHls} frag=${withFragment !== src} src=...${src.slice(-40)}`)
 
     if (this.media) {
       this.pendingLoad = null

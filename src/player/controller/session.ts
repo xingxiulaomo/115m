@@ -25,6 +25,7 @@ import { MoveDialog } from '../ui/move-dialog'
 import { showToast } from '../../shared/ui/toast'
 import { buildNavigateToVideoUrl, readPathFromLocation, type NavigateToVideoOptions } from '../services/player-query'
 import { exitPlayer } from '../services/exit'
+import { debugLog } from '../services/debug'
 import type { OverlayPathItem } from '../types/overlay-types'
 import type { MoveTargetPicker } from '../types/move-picker'
 import type { QualityOption } from '../types/types'
@@ -366,7 +367,7 @@ export class PlaybackSession {
       ? await this.params.moveTargetPicker.pick({ fileId: item.fileId, initialCid, fileName: item.name }).catch(() => null)
       : null
     const result = injected ?? await new MoveDialog(item.fileId, initialCid, () => {}).show()
-    console.info('[115m][move] picked', { injected: !!injected, moved: result.moved, targetCid: result.targetCid, targetPath: result.targetPath })
+    debugLog('[115m][move] picked', { injected: !!injected, moved: result.moved, targetCid: result.targetCid, targetPath: result.targetPath })
     if (!result.moved) return
 
     const isCurrent = pickCode === content.pickCode
@@ -669,7 +670,7 @@ export class PlaybackSession {
   private async loadBreadcrumbByCid(cid: string): Promise<void> {
     try {
       const path = await loadBreadcrumbByCid(cid)
-      console.info('[115m][move] breadcrumb by cid', { cid, path, currentCid: this.content.get().cid })
+      debugLog('[115m][move] breadcrumb by cid', { cid, path, currentCid: this.content.get().cid })
       if (!path.length) return
       // 期间又移动/切集了就别覆盖
       if (this.content.get().cid !== cid) return
