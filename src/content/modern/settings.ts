@@ -35,7 +35,7 @@ export const GRID_CARD_SIZE_IDS: GridCardSize[] = ['native', 'large']
  *
  * 两者互不可见，砍掉任一版都不影响另一方。
  *
- * listCover / gridCover / gridVideoBadge / gridBadgeOnSecondLine / imageViewer
+ * listCover / gridCover / gridVideoBadge / gridBadgeOnSecondLine / imageViewer / gridClickOpen
  * 属纯增强：设置面板不再提供开关，默认生效；键位与存值保留，
  * 老用户手动关过的继续尊重。
  */

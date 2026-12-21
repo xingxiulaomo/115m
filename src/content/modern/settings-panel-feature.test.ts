@@ -48,7 +48,7 @@ afterEach(() => {
 })
 
 describe('新版设置 · 功能开关按场景分区', () => {
-  it('分为网格模式与压缩包解压，共 3 个控件；纯增强不再渲染', () => {
+  it('分为网格模式与压缩包解压，共 2 个控件；纯增强与单击打开不再渲染', () => {
     const container = mount()
     openTab(container, '功能开关')
 
@@ -57,7 +57,7 @@ describe('新版设置 · 功能开关按场景分区', () => {
     expect(titles).toEqual(['网格模式', '压缩包解压'])
 
     const labels = Array.from(container.querySelectorAll('.m115-lc-label')).map(el => el.textContent)
-    expect(labels).toEqual(['卡片尺寸', '单击卡片直接打开', '解压后删除原压缩包'])
+    expect(labels).toEqual(['卡片尺寸', '解压后删除原压缩包'])
 
     const text = container.textContent ?? ''
     for (const gone of [
@@ -66,12 +66,14 @@ describe('新版设置 · 功能开关按场景分区', () => {
       '用 115m 看图器打开图片',
       '显示视频时长与观看进度角标',
       '标签/备注小标识移到第二行',
+      '单击卡片直接打开',
     ]) {
       expect(text).not.toContain(gone)
     }
 
-    // 高清封面不再有独立开关：整页只剩「单击打开」「解压后删除」两个开关
-    expect(container.querySelectorAll('.m115-lc-row .m115-toggle-switch input')).toHaveLength(2)
+    // 整页只剩「解压后删除」一个开关；单击打开默认生效
+    expect(container.querySelectorAll('.m115-lc-row .m115-toggle-switch input')).toHaveLength(1)
+    expect(getModernSettings().gridClickOpen).toBe(true)
     const gridSection = sectionOf(container, '网格模式')
     expect(gridSection.querySelector('.m115-size-seg')).not.toBeNull()
     expect(gridSection.textContent).toContain('大图档自动使用高清封面')
@@ -97,14 +99,9 @@ describe('新版设置 · 功能开关按场景分区', () => {
     expect(note.textContent).toContain('大图档才会使用高清封面')
   })
 
-  it('行为开关写盘：单击打开 / 解压后删除', () => {
+  it('解压后删除开关写盘', () => {
     const container = mount()
     openTab(container, '功能开关')
-
-    const clickInput = rowOf(container, '单击卡片直接打开').querySelector('input') as HTMLInputElement
-    clickInput.checked = false
-    clickInput.dispatchEvent(new Event('change', { bubbles: true }))
-    expect(getModernSettings().gridClickOpen).toBe(false)
 
     const deleteInput = rowOf(container, '解压后删除原压缩包').querySelector('input') as HTMLInputElement
     deleteInput.checked = true

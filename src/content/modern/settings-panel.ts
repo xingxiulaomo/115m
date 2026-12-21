@@ -309,10 +309,11 @@ export function renderModernNavPane(doc: Document, container: HTMLElement) {
  * 新版「功能开关」页
  *
  * 只保留有真实权衡的偏好，并按使用场景分区（网格模式 / 压缩包解压）；
- * 纯增强（封面放大、时长角标、第二行小标识、自研看图器）默认生效，不再提供开关，
- * 对应设置键保留在 settings.ts，老用户存值继续尊重。
+ * 纯增强（封面放大、时长角标、第二行小标识、自研看图器、单击直接打开）
+ * 默认生效，不再提供开关，对应设置键保留在 settings.ts，老用户存值继续尊重。
  *
- * 大图档自动使用 _800 高清封面（流量换清晰），因此不再单独设开关。
+ * 大图档自动使用 _800 高清封面（流量换清晰），因此不再单独设开关；
+ * 选择走左上角勾选框，单击卡片直接打开不再需要开关。
  */
 export function renderModernFeaturePane(doc: Document, container: HTMLElement) {
   const pane = doc.createElement('div')
@@ -367,9 +368,10 @@ function createSwitchRow(
 }
 
 /**
- * 网格模式：卡片尺寸 + 单击打开
+ * 网格模式：仅卡片尺寸档位
  *
- * 尺寸档位说明兼任高清封面的说明书：大图档自动用 _800，切回原生自动回 _200。
+ * 尺寸档位说明兼任高清封面的说明书：大图档自动用 _800，切回原生自动回 _200；
+ * 单击直接打开恒开（选择用左上角勾选框），不再提供开关。
  */
 function renderGridModeSection(doc: Document): HTMLElement {
   const settings = getModernSettings()
@@ -386,7 +388,7 @@ function renderGridModeSection(doc: Document): HTMLElement {
 
   const hint = doc.createElement('span')
   hint.className = 'm115-pane-hint'
-  hint.textContent = '卡片尺寸、单击打开；大图档自动使用高清封面'
+  hint.textContent = '卡片尺寸；大图档自动使用高清封面；单击卡片即打开'
   head.appendChild(title)
   head.appendChild(hint)
 
@@ -449,13 +451,6 @@ function renderGridModeSection(doc: Document): HTMLElement {
 
   section.appendChild(head)
   section.appendChild(sizeRow)
-  section.appendChild(createSwitchRow(
-    doc,
-    '单击卡片直接打开',
-    '勾选框与 Ctrl / Shift 点击仍是选中',
-    settings.gridClickOpen,
-    next => updateModernSettings({ gridClickOpen: next }),
-  ))
   return section
 }
 
