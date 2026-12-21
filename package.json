@@ -27,15 +27,15 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/blueimp-md5": "^2.18.2",
-    "@types/chrome": "^0.2.9",
+    "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
-    "jsdom": "^30.1.3",
+    "jsdom": "^31.3.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
-    "vitest": "^4.1.11",
+    "vitest": "^5.1.2",
     "wxt": "^0.21.5"
   }
 }

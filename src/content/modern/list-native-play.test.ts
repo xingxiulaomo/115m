@@ -66,7 +66,8 @@ describe('新版列表「115播放」入口', () => {
     // 条目结构必须与原生一致：button + 一条 1px 竖线
     const button = first.querySelector('button') as HTMLElement
     expect(button).toBeTruthy()
-    expect(button.style.borderRadius).toBe('4px 0 0 4px')
+    // jsdom 31 会把零值单位补全成 0px
+    expect(button.style.borderRadius).toBe('4px 0px 0px 4px')
     const divider = first.querySelector('div') as HTMLElement
     expect(divider).toBeTruthy()
     expect(divider.style.width).toBe('1px')
