@@ -310,7 +310,7 @@
   margin-right: -3px;
 }
 
-/* ====== 新版设置面板 · 列表封面区块 ====== */
+/* ====== 新版设置面板 · 功能开关 / 悬浮菜单区块 ====== */
 
 .m115-pane-section {
   display: flex;
@@ -342,31 +342,68 @@
   white-space: nowrap;
 }
 
-.m115-lc-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: var(--m-surface-2, #f8fafc);
+/* 双列功能卡片：一卡一偏好，新增偏好直接加卡，不堆长行 */
+.m115-feature-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
 }
 
-.m115-lc-text {
+.m115-feature-card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-border);
+  border-radius: 10px;
+  background: var(--m-surface);
+  transition: opacity 0.15s ease;
 }
 
-.m115-lc-label {
+/* 依赖不满足（如高清封面在原生档）：整卡置灰 */
+.m115-feature-card.is-disabled {
+  opacity: 0.55;
+}
+
+.m115-feature-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m115-feature-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--m-text);
 }
 
-.m115-lc-note {
+.m115-feature-card-tag {
+  flex: none;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--m-text-3);
+  background: var(--m-surface-3);
+  border-radius: var(--m-radius-full);
+  padding: 0 6px;
+}
+
+.m115-feature-card-head .m115-toggle-switch {
+  flex: none;
+  transform: scale(0.86);
+  transform-origin: right center;
+  margin-right: -3px;
+}
+
+.m115-feature-card-head .m115-size-seg {
+  flex: none;
+}
+
+.m115-feature-card-note {
+  margin: 0;
   font-size: 11px;
+  line-height: 1.5;
   color: var(--m-text-3);
 }
 
@@ -471,12 +508,41 @@
   background: var(--m-surface-2);
 }
 
-.m115-chip-label {
+.m115-chip-head {
   flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   padding-top: 5px;
+}
+
+.m115-chip-label {
   font-size: 12px;
   font-weight: 500;
   color: var(--m-text);
+}
+
+/* 实时计数（快捷按钮 2/4） */
+.m115-chip-count {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--m-text-3);
+  background: var(--m-surface-3);
+  border-radius: var(--m-radius-full);
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 选满上限后未选芯片锁定 */
+.m115-chip.is-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.m115-chip.is-locked:hover {
+  border-color: var(--m-border);
+  color: var(--m-text-2);
 }
 
 .m115-chip-group {
@@ -533,6 +599,17 @@
   font-weight: 600;
   color: var(--m-text);
   letter-spacing: -0.1px;
+}
+
+/* 版本号小胶囊：自动取自 manifest，反馈问题时便于报版本 */
+.m115-about-version {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--m-text-3);
+  background: var(--m-surface-3);
+  border-radius: var(--m-radius-full);
+  padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .m115-about-desc {

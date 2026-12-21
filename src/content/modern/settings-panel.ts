@@ -27,6 +27,7 @@ import {
   type GridCardSize,
 } from './settings'
 import {
+  EXTENSION_VERSION,
   PROJECT_REPO_URL,
   PROJECT_TELEGRAM_URL,
 } from '../../shared/project-info'
@@ -57,7 +58,7 @@ export function renderModernNavPane(doc: Document, container: HTMLElement) {
 
   const paneHint = doc.createElement('span')
   paneHint.className = 'm115-pane-hint'
-  paneHint.textContent = '拖动 ⠿ 调整顺序，开关控制是否显示'
+  paneHint.textContent = '拖动 ⠿ 调整顺序，开关控制是否显示；全部文件固定置顶'
   heading.appendChild(paneTitle)
   heading.appendChild(paneHint)
 
@@ -307,18 +308,138 @@ export function renderModernNavPane(doc: Document, container: HTMLElement) {
 /**
  * 新版「功能开关」页
  *
- * 侧栏导航是一块独立的编辑界面（拖拽排序 + 启用开关），
- * 跟「列表封面 / 大图查看器 / 压缩包解压」这类行为开关不是同一类东西，
- * 因此拆成标签页，各自只放自己的内容。悬浮菜单的芯片组内容多，也独立成页。
+ * 只保留有真实权衡的偏好（尺寸档位 / 高清流量 / 单击语义 / 解压后删除）；
+ * 纯增强（封面放大、时长角标、第二行小标识、自研看图器）默认生效，不再提供开关，
+ * 对应设置键保留在 settings.ts，老用户存值继续尊重。
+ *
+ * 布局为双列功能卡片：一卡一偏好，标题 + 分组标签 + 控件 + 一句说明。
+ * 后续新增偏好直接加卡，不再线性堆长行。
  */
 export function renderModernFeaturePane(doc: Document, container: HTMLElement) {
   const pane = doc.createElement('div')
   pane.className = 'm115-settings-pane'
 
-  pane.appendChild(renderListCoverSection(doc))
-  pane.appendChild(renderGridCoverSection(doc))
-  pane.appendChild(renderImageViewerSection(doc))
-  pane.appendChild(renderUnarchiveSection(doc))
+  const head = doc.createElement('div')
+  head.className = 'm115-pane-section-head'
+  const title = doc.createElement('span')
+  title.className = 'm115-pane-title'
+  title.textContent = '功能开关'
+  const hint = doc.createElement('span')
+  hint.className = 'm115-pane-hint'
+  hint.textContent = '纯增强默认生效，这里只保留有真实权衡的偏好'
+  head.appendChild(title)
+  head.appendChild(hint)
+  pane.appendChild(head)
+
+  const grid = doc.createElement('div')
+  grid.className = 'm115-feature-grid'
+  pane.appendChild(grid)
+
+  /** 卡片外壳：标题 + 分组标签 + 右侧控件，说明独立一行 */
+  const makeCard = (titleText: string, tag: string, noteText: string, control: HTMLElement) => {
+    const card = doc.createElement('section')
+    card.className = 'm115-feature-card'
+
+    const cardHead = doc.createElement('div')
+    cardHead.className = 'm115-feature-card-head'
+
+    const name = doc.createElement('span')
+    name.className = 'm115-feature-card-title'
+    name.textContent = titleText
+
+    const tagEl = doc.createElement('span')
+    tagEl.className = 'm115-feature-card-tag'
+    tagEl.textContent = tag
+
+    cardHead.appendChild(name)
+    cardHead.appendChild(tagEl)
+    cardHead.appendChild(control)
+
+    const note = doc.createElement('p')
+    note.className = 'm115-feature-card-note'
+    note.textContent = noteText
+
+    card.appendChild(cardHead)
+    card.appendChild(note)
+    grid.appendChild(card)
+    return { card, note }
+  }
+
+  /** 行内开关（与侧栏导航同款视觉） */
+  const makeSwitch = (checked: boolean, onChange: (next: boolean) => void) => {
+    const switchLabel = doc.createElement('label')
+    switchLabel.className = 'm115-toggle-switch'
+    const input = doc.createElement('input')
+    input.type = 'checkbox'
+    input.checked = checked
+    const slider = doc.createElement('span')
+    slider.className = 'm115-toggle-slider'
+    switchLabel.appendChild(input)
+    switchLabel.appendChild(slider)
+    input.addEventListener('change', () => onChange(input.checked))
+    return { switchLabel, input }
+  }
+
+  const settings = getModernSettings()
+  const sizeNoteOf = (id: GridCardSize) =>
+    `当前 ${GRID_CARD_SIZES[id].min} × ${GRID_CARD_SIZES[id].height}`
+
+  // ---- 卡片尺寸：原生 / 大图 ----
+  const seg = doc.createElement('div')
+  seg.className = 'm115-size-seg'
+  const segButtons = new Map<GridCardSize, HTMLDivElement>()
+  const sizeCard = makeCard('卡片尺寸', '网格', sizeNoteOf(settings.gridCardSize), seg)
+
+  // ---- 高清封面：流量换清晰，仅大图档生效，原生档联动禁用 ----
+  const hd = makeSwitch(settings.gridCoverHd, next => updateModernSettings({ gridCoverHd: next }))
+  const hdCard = makeCard('高清封面', '网格', '更清晰，但更耗流量；仅「大图」档生效', hd.switchLabel)
+  const syncHdDisabled = () => {
+    const disabled = getModernSettings().gridCardSize !== 'large'
+    hd.input.disabled = disabled
+    hdCard.card.classList.toggle('is-disabled', disabled)
+  }
+
+  for (const id of GRID_CARD_SIZE_IDS) {
+    const preset = GRID_CARD_SIZES[id]
+    const btn = doc.createElement('div')
+    btn.className = 'm115-size-seg-btn'
+    btn.setAttribute('role', 'button')
+    btn.tabIndex = 0
+    btn.textContent = preset.label
+    btn.setAttribute('title', id === 'native'
+      ? `原生 ${preset.min} × ${preset.height}，115 原生观感`
+      : `${preset.label} ${preset.min} × ${preset.height}`)
+    if (id === settings.gridCardSize) btn.classList.add('is-active')
+    segButtons.set(id, btn)
+
+    const pick = () => {
+      updateModernSettings({ gridCardSize: id })
+      sizeCard.note.textContent = sizeNoteOf(id)
+      for (const [otherId, other] of segButtons) {
+        other.classList.toggle('is-active', otherId === id)
+      }
+      syncHdDisabled()
+    }
+    btn.addEventListener('click', pick)
+    btn.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      pick()
+    })
+    seg.appendChild(btn)
+  }
+  syncHdDisabled()
+
+  // ---- 单击打开：单击打开 vs 选中的行为分歧，保留 ----
+  const clickOpen = makeSwitch(settings.gridClickOpen, next => updateModernSettings({ gridClickOpen: next }))
+  makeCard('单击卡片直接打开', '网格', '勾选框与 Ctrl / Shift 点击仍是选中', clickOpen.switchLabel)
+
+  // ---- 解压后删除：破坏性操作偏好，保留 ----
+  const deleteArchive = makeSwitch(
+    settings.deleteArchiveAfterExtraction,
+    next => updateModernSettings({ deleteArchiveAfterExtraction: next }),
+  )
+  makeCard('解压后删除原压缩包', '解压', '解压完成后把原包移入回收站，30 天内可恢复', deleteArchive.switchLabel)
 
   container.appendChild(pane)
 }
@@ -341,8 +462,8 @@ export function renderModernQuickMenuPane(doc: Document, container: HTMLElement)
 /**
  * 新版「关于」页
  *
- * 只放项目身份与对外入口：名称、一句简介、开源地址与交流群。
- * 不写版本号与技术细节，避免每次发版都要回来改这里。
+ * 只放项目身份与对外入口：名称、版本号、一句简介、开源地址与交流群。
+ * 版本号自动取自 manifest（EXTENSION_VERSION），发版不用回来改这里。
  * 外链一律新标签页打开，避免把 115 页面导航走。
  */
 export function renderModernAboutPane(doc: Document, container: HTMLElement) {
@@ -359,7 +480,12 @@ export function renderModernAboutPane(doc: Document, container: HTMLElement) {
   name.className = 'm115-about-name'
   name.textContent = '115m 前端增强扩展'
 
+  const version = doc.createElement('span')
+  version.className = 'm115-about-version'
+  version.textContent = `v${EXTENSION_VERSION}`
+
   hero.appendChild(name)
+  hero.appendChild(version)
 
   const desc = doc.createElement('p')
   desc.className = 'm115-about-desc'
@@ -506,330 +632,6 @@ export function renderModernSettings(doc: Document, container: HTMLElement) {
 }
 
 /**
- * 列表封面开关区块（新版独立功能，不与旧版预视图开关共用字段）
- *
- * 不复用 .m115-nav-row：那是导航项专用（带把手/序号/图标），
- * 这里只需要「标题 + 一行说明 + 开关」。
- */
-function renderListCoverSection(doc: Document): HTMLElement {
-  const section = doc.createElement('section')
-  section.className = 'm115-pane-section'
-
-  const head = doc.createElement('div')
-  head.className = 'm115-pane-section-head'
-
-  const title = doc.createElement('span')
-  title.className = 'm115-pane-title'
-  title.textContent = '列表封面'
-
-  const hint = doc.createElement('span')
-  hint.className = 'm115-pane-hint'
-  hint.textContent = '原生封面按 4:3（横）/ 3:4（竖）两档铺满，高度不超过行高；文件夹加一圈黄卡'
-  head.appendChild(title)
-  head.appendChild(hint)
-
-  const row = doc.createElement('div')
-  row.className = 'm115-lc-row'
-
-  const text = doc.createElement('div')
-  text.className = 'm115-lc-text'
-
-  const label = doc.createElement('span')
-  label.className = 'm115-lc-label'
-  label.textContent = '放大视频与文件夹封面'
-
-  const note = doc.createElement('span')
-  note.className = 'm115-lc-note'
-  note.textContent = '关闭后恢复原生 32×32 小图'
-
-  text.appendChild(label)
-  text.appendChild(note)
-
-  const switchLabel = doc.createElement('label')
-  switchLabel.className = 'm115-toggle-switch'
-  const input = doc.createElement('input')
-  input.type = 'checkbox'
-  input.checked = getModernSettings().listCover
-  const slider = doc.createElement('span')
-  slider.className = 'm115-toggle-slider'
-  switchLabel.appendChild(input)
-  switchLabel.appendChild(slider)
-
-  input.addEventListener('change', () => {
-    updateModernSettings({ listCover: input.checked })
-  })
-
-  row.appendChild(text)
-  row.appendChild(switchLabel)
-  section.appendChild(head)
-  section.appendChild(row)
-  return section
-}
-
-/** 网格视图开关：封面放大 + 单击直接打开（网格模式专属，与列表封面互不影响） */
-function renderGridCoverSection(doc: Document): HTMLElement {
-  const section = doc.createElement('section')
-  section.className = 'm115-pane-section'
-
-  const head = doc.createElement('div')
-  head.className = 'm115-pane-section-head'
-
-  const title = doc.createElement('span')
-  title.className = 'm115-pane-title'
-  title.textContent = '网格封面'
-
-  const hint = doc.createElement('span')
-  hint.className = 'm115-pane-hint'
-  hint.textContent = '网格卡片尺寸、封面铺满、封面角标与单击打开；列表封面不受影响'
-  head.appendChild(title)
-  head.appendChild(hint)
-
-  /** 一行开关（复用列表封面那套 .m115-lc-* 结构，两行视觉完全一致） */
-  const createRow = (
-    labelText: string,
-    noteText: string,
-    checked: boolean,
-    onChange: (next: boolean) => void,
-  ) => {
-    const row = doc.createElement('div')
-    row.className = 'm115-lc-row'
-
-    const text = doc.createElement('div')
-    text.className = 'm115-lc-text'
-
-    const label = doc.createElement('span')
-    label.className = 'm115-lc-label'
-    label.textContent = labelText
-
-    const note = doc.createElement('span')
-    note.className = 'm115-lc-note'
-    note.textContent = noteText
-
-    text.appendChild(label)
-    text.appendChild(note)
-
-    const switchLabel = doc.createElement('label')
-    switchLabel.className = 'm115-toggle-switch'
-    const input = doc.createElement('input')
-    input.type = 'checkbox'
-    input.checked = checked
-    const slider = doc.createElement('span')
-    slider.className = 'm115-toggle-slider'
-    switchLabel.appendChild(input)
-    switchLabel.appendChild(slider)
-
-    input.addEventListener('change', () => {
-      onChange(input.checked)
-    })
-
-    row.appendChild(text)
-    row.appendChild(switchLabel)
-    return row
-  }
-
-  section.appendChild(head)
-
-  // ---- 卡片尺寸档位：紧凑（贴原生）/ 标准 / 大图 ----
-  const sizeRow = doc.createElement('div')
-  sizeRow.className = 'm115-lc-row'
-
-  const sizeText = doc.createElement('div')
-  sizeText.className = 'm115-lc-text'
-  const sizeLabel = doc.createElement('span')
-  sizeLabel.className = 'm115-lc-label'
-  sizeLabel.textContent = '卡片尺寸'
-  const sizeNote = doc.createElement('span')
-  sizeNote.className = 'm115-lc-note'
-  sizeText.appendChild(sizeLabel)
-  sizeText.appendChild(sizeNote)
-
-  const currentSize = getModernSettings().gridCardSize
-  const presetOf = (id: GridCardSize) => GRID_CARD_SIZES[id]
-  sizeNote.textContent = `当前 ${presetOf(currentSize).min} × ${presetOf(currentSize).height}`
-
-  const seg = doc.createElement('div')
-  seg.className = 'm115-size-seg'
-  const segButtons = new Map<GridCardSize, HTMLDivElement>()
-
-  for (const id of GRID_CARD_SIZE_IDS) {
-    const preset = presetOf(id)
-    const btn = doc.createElement('div')
-    btn.className = 'm115-size-seg-btn'
-    btn.setAttribute('role', 'button')
-    btn.tabIndex = 0
-    btn.textContent = preset.label
-    btn.setAttribute('title', id === 'native'
-      ? `原生 ${preset.min} × ${preset.height}，115 原生观感`
-      : `${preset.label} ${preset.min} × ${preset.height}`)
-    if (id === currentSize) btn.classList.add('is-active')
-    segButtons.set(id, btn)
-
-    const pick = () => {
-      updateModernSettings({ gridCardSize: id })
-      sizeNote.textContent = `当前 ${preset.min} × ${preset.height}`
-      for (const [otherId, other] of segButtons) {
-        other.classList.toggle('is-active', otherId === id)
-      }
-    }
-    btn.addEventListener('click', pick)
-    btn.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return
-      event.preventDefault()
-      pick()
-    })
-    seg.appendChild(btn)
-  }
-
-  sizeRow.appendChild(sizeText)
-  sizeRow.appendChild(seg)
-  section.appendChild(sizeRow)
-
-  section.appendChild(createRow(
-    '放大网格封面并铺满卡片',
-    '关闭后恢复原生 64×64 小图；文件夹仍保留左下角小徽章便于辨认',
-    getModernSettings().gridCover,
-    next => updateModernSettings({ gridCover: next }),
-  ))
-  section.appendChild(createRow(
-    '大图档使用高清封面',
-    '仅「大图」尺寸档生效；_800 体积约为默认的 12 倍',
-    getModernSettings().gridCoverHd,
-    next => updateModernSettings({ gridCoverHd: next }),
-  ))
-  section.appendChild(createRow(
-    '单击卡片直接打开',
-    '勾选框与 Ctrl / Shift 点击仍是选中',
-    getModernSettings().gridClickOpen,
-    next => updateModernSettings({ gridClickOpen: next }),
-  ))
-  section.appendChild(createRow(
-    '显示视频时长与观看进度角标',
-    '封面右下角显示时长；有播放记录的追加蓝色观看进度',
-    getModernSettings().gridVideoBadge,
-    next => updateModernSettings({ gridVideoBadge: next }),
-  ))
-  section.appendChild(createRow(
-    '标签/备注小标识移到第二行',
-    '关闭后恢复 115 原生：与文件名同一行',
-    getModernSettings().gridBadgeOnSecondLine,
-    next => updateModernSettings({ gridBadgeOnSecondLine: next }),
-  ))
-  return section
-}
-
-/** 自研大图查看器开关 */
-function renderImageViewerSection(doc: Document): HTMLElement {
-  const section = doc.createElement('section')
-  section.className = 'm115-pane-section'
-
-  const head = doc.createElement('div')
-  head.className = 'm115-pane-section-head'
-
-  const title = doc.createElement('span')
-  title.className = 'm115-pane-title'
-  title.textContent = '大图查看器'
-
-  const hint = doc.createElement('span')
-  hint.className = 'm115-pane-hint'
-  hint.textContent = '先用列表里的小图铺底秒开，再分级补清晰图；放大时才拉原图'
-  head.appendChild(title)
-  head.appendChild(hint)
-
-  const row = doc.createElement('div')
-  row.className = 'm115-lc-row'
-
-  const text = doc.createElement('div')
-  text.className = 'm115-lc-text'
-
-  const label = doc.createElement('span')
-  label.className = 'm115-lc-label'
-  label.textContent = '用 115m 看图器打开图片'
-
-  const note = doc.createElement('span')
-  note.className = 'm115-lc-note'
-  note.textContent = '关闭后使用 115 原生看图器'
-
-  text.appendChild(label)
-  text.appendChild(note)
-
-  const switchLabel = doc.createElement('label')
-  switchLabel.className = 'm115-toggle-switch'
-  const input = doc.createElement('input')
-  input.type = 'checkbox'
-  input.checked = getModernSettings().imageViewer
-  const slider = doc.createElement('span')
-  slider.className = 'm115-toggle-slider'
-  switchLabel.appendChild(input)
-  switchLabel.appendChild(slider)
-
-  input.addEventListener('change', () => {
-    updateModernSettings({ imageViewer: input.checked })
-  })
-
-  row.appendChild(text)
-  row.appendChild(switchLabel)
-  section.appendChild(head)
-  section.appendChild(row)
-  return section
-}
-
-/** 压缩包解压开关（与旧版同名行为：解压成功后把原包移入回收站） */
-function renderUnarchiveSection(doc: Document): HTMLElement {
-  const section = doc.createElement('section')
-  section.className = 'm115-pane-section'
-
-  const head = doc.createElement('div')
-  head.className = 'm115-pane-section-head'
-
-  const title = doc.createElement('span')
-  title.className = 'm115-pane-title'
-  title.textContent = '压缩包解压'
-
-  const hint = doc.createElement('span')
-  hint.className = 'm115-pane-hint'
-  hint.textContent = '压缩包行的悬浮菜单可直接解压，勾选多个后顶部出现「批量解压」'
-  head.appendChild(title)
-  head.appendChild(hint)
-
-  const row = doc.createElement('div')
-  row.className = 'm115-lc-row'
-
-  const text = doc.createElement('div')
-  text.className = 'm115-lc-text'
-
-  const label = doc.createElement('span')
-  label.className = 'm115-lc-label'
-  label.textContent = '解压后删除原压缩包'
-
-  const note = doc.createElement('span')
-  note.className = 'm115-lc-note'
-  note.textContent = '解压完成后把原包移入回收站'
-
-  text.appendChild(label)
-  text.appendChild(note)
-
-  const switchLabel = doc.createElement('label')
-  switchLabel.className = 'm115-toggle-switch'
-  const input = doc.createElement('input')
-  input.type = 'checkbox'
-  input.checked = getModernSettings().deleteArchiveAfterExtraction
-  const slider = doc.createElement('span')
-  slider.className = 'm115-toggle-slider'
-  switchLabel.appendChild(input)
-  switchLabel.appendChild(slider)
-
-  input.addEventListener('change', () => {
-    updateModernSettings({ deleteArchiveAfterExtraction: input.checked })
-  })
-
-  row.appendChild(text)
-  row.appendChild(switchLabel)
-  section.appendChild(head)
-  section.appendChild(row)
-  return section
-}
-
-/**
  * 悬浮菜单快捷按钮区块
  *
  * 两组多选芯片：
@@ -838,7 +640,7 @@ function renderUnarchiveSection(doc: Document): HTMLElement {
  *     弹窗全是 115 自己的。
  *
  * 行宽有限（原生 8 颗按钮 ≈ 1085px 行宽），超出会被原生 overflow 裁掉，
- * 因此快捷按钮按 MAX_QUICK_MENU_EXTRA 截断，提示里也把话说透。
+ * 因此快捷按钮上限 MAX_QUICK_MENU_EXTRA：计数实时展示，选满后其余芯片锁定。
  */
 function renderQuickMenuSection(doc: Document): HTMLElement {
   const section = doc.createElement('section')
@@ -853,38 +655,61 @@ function renderQuickMenuSection(doc: Document): HTMLElement {
 
   const hint = doc.createElement('span')
   hint.className = 'm115-pane-hint'
-  hint.textContent = `快捷按钮走「更多」原生弹窗；行宽有限，最多 ${MAX_QUICK_MENU_EXTRA} 个，超宽会被裁掉`
+  hint.textContent = `快捷按钮走「更多」原生弹窗；行宽有限，最多 ${MAX_QUICK_MENU_EXTRA} 个，选满后其余锁定`
   head.appendChild(title)
   head.appendChild(hint)
 
-  /** 一组芯片：切换后写回名单 */
+  /** 一组芯片：切换后写回名单；带 cap 时展示实时计数，选满后锁住未选芯片 */
   const buildChipGroup = (
     label: string,
     catalog: ReadonlyArray<{ id: string, label: string }>,
     key: 'quickMenuHide' | 'quickMenuExtra',
     current: string[],
     commit: (next: string[]) => void,
+    cap?: number,
   ): HTMLElement => {
     const wrap = doc.createElement('div')
     wrap.className = 'm115-chip-row'
 
+    const head = doc.createElement('span')
+    head.className = 'm115-chip-head'
+
     const name = doc.createElement('span')
     name.className = 'm115-chip-label'
     name.textContent = label
-    wrap.appendChild(name)
+    head.appendChild(name)
+
+    if (cap !== undefined) {
+      const count = doc.createElement('span')
+      count.className = 'm115-chip-count'
+      count.textContent = `${current.length}/${cap}`
+      head.appendChild(count)
+    }
+    wrap.appendChild(head)
 
     const chips = doc.createElement('div')
     chips.className = 'm115-chip-group'
 
+    const atCap = cap !== undefined && current.length >= cap
+
     for (const entry of catalog) {
+      const selected = current.includes(entry.id)
+      const locked = atCap && !selected
+
       const chip = doc.createElement('div')
       chip.className = 'm115-chip'
       chip.setAttribute('role', 'button')
       chip.tabIndex = 0
       chip.textContent = entry.label
-      chip.setAttribute('aria-pressed', String(current.includes(entry.id)))
+      chip.setAttribute('aria-pressed', String(selected))
+      if (locked) {
+        chip.classList.add('is-locked')
+        chip.setAttribute('aria-disabled', 'true')
+        chip.title = `最多 ${cap} 个，先去掉一个再选`
+      }
 
       const toggle = () => {
+        if (locked) return
         const list = getModernSettings()[key]
         const next = list.includes(entry.id)
           ? list.filter(id => id !== entry.id)
@@ -918,7 +743,7 @@ function renderQuickMenuSection(doc: Document): HTMLElement {
     const settings = getModernSettings()
     slot.replaceChildren(
       buildChipGroup('隐藏原生', QUICK_MENU_HIDEABLE, 'quickMenuHide', settings.quickMenuHide, commitHide),
-      buildChipGroup('快捷按钮', QUICK_MENU_EXTRA_CATALOG, 'quickMenuExtra', settings.quickMenuExtra, commitExtra),
+      buildChipGroup('快捷按钮', QUICK_MENU_EXTRA_CATALOG, 'quickMenuExtra', settings.quickMenuExtra, commitExtra, MAX_QUICK_MENU_EXTRA),
     )
   }
   renderChips()
