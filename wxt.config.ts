@@ -45,7 +45,7 @@ export default defineConfig({
   manifest: () => ({
     name: "115m",
     version: pkg.version,
-    description: "115m | 列表预览图 + 无损播放",
+    description: "115 网盘增强：影院级播放、看图与网格视图套件",
     permissions: [
       "storage",
       "unlimitedStorage",
