@@ -16,15 +16,12 @@
 import { NAV_CATALOG, getNavEntry } from '../../shared/nav/catalog'
 import {
   DEFAULT_MODERN_SIDEBAR_ORDER,
-  GRID_CARD_SIZES,
-  GRID_CARD_SIZE_IDS,
   MAX_MODERN_SIDEBAR_ITEMS,
   MAX_QUICK_MENU_EXTRA,
   QUICK_MENU_EXTRA_CATALOG,
   QUICK_MENU_HIDEABLE,
   getModernSettings,
   updateModernSettings,
-  type GridCardSize,
 } from './settings'
 import {
   EXTENSION_VERSION,
@@ -308,18 +305,17 @@ export function renderModernNavPane(doc: Document, container: HTMLElement) {
 /**
  * 新版「功能开关」页
  *
- * 只保留有真实权衡的偏好，并按使用场景分区（网格模式 / 压缩包解压）；
+ * 只保留有真实权衡、且没有更顺手的场景入口的偏好；目前只剩「压缩包解压」：
+ * 卡片尺寸已搬到网格工具栏（视图切换左侧的原生 / 大图胶囊），这里不再重复。
+ *
  * 纯增强（封面放大、时长角标、第二行小标识、自研看图器、单击直接打开）
  * 默认生效，不再提供开关，对应设置键保留在 settings.ts，老用户存值继续尊重。
- *
- * 大图档自动使用 _800 高清封面（流量换清晰），因此不再单独设开关；
- * 选择走左上角勾选框，单击卡片直接打开不再需要开关。
+ * 大图档自动使用 _800 高清封面（流量换清晰），因此不再单独设开关。
  */
 export function renderModernFeaturePane(doc: Document, container: HTMLElement) {
   const pane = doc.createElement('div')
   pane.className = 'm115-settings-pane'
 
-  pane.appendChild(renderGridModeSection(doc))
   pane.appendChild(renderUnarchiveSection(doc))
 
   container.appendChild(pane)
@@ -365,93 +361,6 @@ function createSwitchRow(
   row.appendChild(text)
   row.appendChild(switchLabel)
   return row
-}
-
-/**
- * 网格模式：仅卡片尺寸档位
- *
- * 尺寸档位说明兼任高清封面的说明书：大图档自动用 _800，切回原生自动回 _200；
- * 单击直接打开恒开（选择用左上角勾选框），不再提供开关。
- */
-function renderGridModeSection(doc: Document): HTMLElement {
-  const settings = getModernSettings()
-
-  const section = doc.createElement('section')
-  section.className = 'm115-pane-section'
-
-  const head = doc.createElement('div')
-  head.className = 'm115-pane-section-head'
-
-  const title = doc.createElement('span')
-  title.className = 'm115-pane-title'
-  title.textContent = '网格模式'
-
-  const hint = doc.createElement('span')
-  hint.className = 'm115-pane-hint'
-  hint.textContent = '卡片尺寸；大图档自动使用高清封面；单击卡片即打开'
-  head.appendChild(title)
-  head.appendChild(hint)
-
-  // ---- 卡片尺寸档位：原生（贴原生）/ 大图 ----
-  const sizeRow = doc.createElement('div')
-  sizeRow.className = 'm115-lc-row'
-
-  const sizeText = doc.createElement('div')
-  sizeText.className = 'm115-lc-text'
-  const sizeLabel = doc.createElement('span')
-  sizeLabel.className = 'm115-lc-label'
-  sizeLabel.textContent = '卡片尺寸'
-  const sizeNote = doc.createElement('span')
-  sizeNote.className = 'm115-lc-note'
-  sizeText.appendChild(sizeLabel)
-  sizeText.appendChild(sizeNote)
-
-  const sizeNoteOf = (id: GridCardSize) => {
-    const preset = GRID_CARD_SIZES[id]
-    const tier = id === 'large' ? '已自动使用高清封面' : '大图档才会使用高清封面'
-    return `当前 ${preset.min} × ${preset.height}；${tier}`
-  }
-  sizeNote.textContent = sizeNoteOf(settings.gridCardSize)
-
-  const seg = doc.createElement('div')
-  seg.className = 'm115-size-seg'
-  const segButtons = new Map<GridCardSize, HTMLDivElement>()
-
-  for (const id of GRID_CARD_SIZE_IDS) {
-    const preset = GRID_CARD_SIZES[id]
-    const btn = doc.createElement('div')
-    btn.className = 'm115-size-seg-btn'
-    btn.setAttribute('role', 'button')
-    btn.tabIndex = 0
-    btn.textContent = preset.label
-    btn.setAttribute('title', id === 'native'
-      ? `原生 ${preset.min} × ${preset.height}，115 原生观感`
-      : `${preset.label} ${preset.min} × ${preset.height}，自动使用高清封面`)
-    if (id === settings.gridCardSize) btn.classList.add('is-active')
-    segButtons.set(id, btn)
-
-    const pick = () => {
-      updateModernSettings({ gridCardSize: id })
-      sizeNote.textContent = sizeNoteOf(id)
-      for (const [otherId, other] of segButtons) {
-        other.classList.toggle('is-active', otherId === id)
-      }
-    }
-    btn.addEventListener('click', pick)
-    btn.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return
-      event.preventDefault()
-      pick()
-    })
-    seg.appendChild(btn)
-  }
-
-  sizeRow.appendChild(sizeText)
-  sizeRow.appendChild(seg)
-
-  section.appendChild(head)
-  section.appendChild(sizeRow)
-  return section
 }
 
 /** 压缩包解压：解压成功后把原包移入回收站（破坏性偏好，保留开关） */

@@ -16,13 +16,6 @@ function openTab(container: HTMLElement, label: string): void {
   tab?.click()
 }
 
-function sectionOf(container: HTMLElement, title: string): HTMLElement {
-  const section = Array.from(container.querySelectorAll<HTMLElement>('.m115-pane-section'))
-    .find(el => el.querySelector('.m115-pane-title')?.textContent === title)
-  if (!section) throw new Error(`section not found: ${title}`)
-  return section
-}
-
 function rowOf(container: HTMLElement, label: string): HTMLElement {
   const row = Array.from(container.querySelectorAll<HTMLElement>('.m115-lc-row'))
     .find(el => el.querySelector('.m115-lc-label')?.textContent === label)
@@ -48,19 +41,20 @@ afterEach(() => {
 })
 
 describe('新版设置 · 功能开关按场景分区', () => {
-  it('分为网格模式与压缩包解压，共 2 个控件；纯增强与单击打开不再渲染', () => {
+  it('只剩「压缩包解压」一区；卡片尺寸已搬到网格工具栏，不在此重复', () => {
     const container = mount()
     openTab(container, '功能开关')
 
     const titles = Array.from(container.querySelectorAll('.m115-pane-section .m115-pane-title'))
       .map(el => el.textContent)
-    expect(titles).toEqual(['网格模式', '压缩包解压'])
+    expect(titles).toEqual(['压缩包解压'])
 
     const labels = Array.from(container.querySelectorAll('.m115-lc-label')).map(el => el.textContent)
-    expect(labels).toEqual(['卡片尺寸', '解压后删除原压缩包'])
+    expect(labels).toEqual(['解压后删除原压缩包'])
 
     const text = container.textContent ?? ''
     for (const gone of [
+      '卡片尺寸',
       '放大视频与文件夹封面',
       '放大网格封面并铺满卡片',
       '用 115m 看图器打开图片',
@@ -71,32 +65,10 @@ describe('新版设置 · 功能开关按场景分区', () => {
       expect(text).not.toContain(gone)
     }
 
-    // 整页只剩「解压后删除」一个开关；单击打开默认生效
+    // 尺寸档位入口只保留在网格工具栏的胶囊里
+    expect(container.querySelector('.m115-size-seg')).toBeNull()
     expect(container.querySelectorAll('.m115-lc-row .m115-toggle-switch input')).toHaveLength(1)
     expect(getModernSettings().gridClickOpen).toBe(true)
-    const gridSection = sectionOf(container, '网格模式')
-    expect(gridSection.querySelector('.m115-size-seg')).not.toBeNull()
-    expect(gridSection.textContent).toContain('大图档自动使用高清封面')
-  })
-
-  it('切大图：写盘并提示内建高清封面；切回原生恢复提示', () => {
-    const container = mount()
-    openTab(container, '功能开关')
-    const gridSection = sectionOf(container, '网格模式')
-    const note = gridSection.querySelector('.m115-lc-note') as HTMLElement
-    expect(note.textContent).toContain('当前 120 × 184；大图档才会使用高清封面')
-
-    const largeBtn = Array.from(gridSection.querySelectorAll<HTMLElement>('.m115-size-seg-btn'))
-      .find(b => b.textContent === '大图')
-    largeBtn?.click()
-    expect(getModernSettings().gridCardSize).toBe('large')
-    expect(note.textContent).toContain('当前 144 × 220；已自动使用高清封面')
-
-    const nativeBtn = Array.from(gridSection.querySelectorAll<HTMLElement>('.m115-size-seg-btn'))
-      .find(b => b.textContent === '原生')
-    nativeBtn?.click()
-    expect(getModernSettings().gridCardSize).toBe('native')
-    expect(note.textContent).toContain('大图档才会使用高清封面')
   })
 
   it('解压后删除开关写盘', () => {

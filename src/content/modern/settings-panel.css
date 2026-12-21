@@ -371,38 +371,6 @@
   color: var(--m-text-3);
 }
 
-/* 分段选择器（网格尺寸档位）：胶囊底 + 选中白块，与开关行同一节奏 */
-.m115-size-seg {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
-  background: var(--m-border, #e5e7eb);
-}
-
-.m115-size-seg-btn {
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 11.5px;
-  line-height: 16px;
-  color: var(--m-text-2, #5a6068);
-  cursor: pointer;
-  user-select: none;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.m115-size-seg-btn:hover {
-  color: var(--m-text);
-}
-
-.m115-size-seg-btn.is-active {
-  background: #fff;
-  color: var(--m-text);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
-}
-
 /* ====== 设置面板 · 标签页 ====== */
 
 /*
