@@ -5,6 +5,10 @@
  * 位置：切换器左侧的工具栏空白区，绝对定位、垂直居中——
  *       不占位、不下推标签行 / 面包屑，切换器本身也不移位。
  * 配色对齐原生工具栏：浅灰描边、白色底、#EEF0FF 选中块 + 主题蓝文字。
+ *
+ * 层级契约：z-index 必须低于选中态批量操作条（原生 `absolute z-10` 覆盖层）。
+ * 选中文件后操作条盖住整条工具栏，胶囊被自然遮住、不与其「更多 / 取消」重叠；
+ * 取消选择后覆盖层移除，胶囊自动恢复。
  */
 
 [data-m115-grid-size-anchor] {
@@ -16,7 +20,7 @@
   right: calc(100% + 8px);
   top: 50%;
   transform: translateY(-50%);
-  z-index: 20;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 2px;
