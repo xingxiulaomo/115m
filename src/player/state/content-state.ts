@@ -4,6 +4,7 @@
  */
 
 import type { OverlayPathItem, OverlayPlaylistItem } from '../types/overlay-types'
+import { loadPlaybackMode } from '../services/playback-mode'
 import { Store } from './store'
 
 export type PlaybackMode = 'sequence' | 'loop-one' | 'loop-all'
@@ -54,5 +55,6 @@ export const initialContentState: ContentState = {
 }
 
 export function createContentStore(): Store<ContentState> {
-  return new Store<ContentState>({ ...initialContentState })
+  // 播放模式跨会话记忆：新会话沿用上次选择的模式，其余字段保持初始值
+  return new Store<ContentState>({ ...initialContentState, mode: loadPlaybackMode() })
 }

@@ -26,6 +26,7 @@ import { showToast } from '../../shared/ui/toast'
 import { buildNavigateToVideoUrl, readPathFromLocation, type NavigateToVideoOptions } from '../services/player-query'
 import { exitPlayer } from '../services/exit'
 import { debugLog } from '../services/debug'
+import { savePlaybackMode } from '../services/playback-mode'
 import type { OverlayPathItem } from '../types/overlay-types'
 import type { MoveTargetPicker } from '../types/move-picker'
 import type { QualityOption } from '../types/types'
@@ -708,9 +709,10 @@ export class PlaybackSession {
     }
   }
 
-  /** 设置播放模式。 */
+  /** 设置播放模式，并写入本地存储供下次进入播放器恢复。 */
   setMode(mode: PlaybackMode): void {
     this.content.set({ mode })
+    savePlaybackMode(mode)
   }
 
   /** 进度条悬停预览：先给近似帧（该段关键帧）再给精确帧（误差 0）；无损源不可用回退旧方案。 */

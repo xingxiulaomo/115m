@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaybackSession } from './session'
 import { MoveDialog } from '../ui/move-dialog'
 import { loadBreadcrumbByCid } from '../adapters/playlist'
 import { prepareQualitySource, revokeMasterHlsBlobUrl } from '../stream/stream-builder'
 import { releaseCoverSession } from '../adapters/thumbnail'
 import { saveQualityPreference } from '../services/history'
+import { PLAYBACK_MODE_STORAGE_KEY } from '../services/playback-mode'
 import { clearToast } from '../../shared/ui/toast'
 
 vi.mock('../services/history', async (importOriginal) => {
@@ -793,5 +794,41 @@ describe('PlaybackSession - switchTo 切集时序', () => {
     await p1List
 
     expect(session.content.get().subtitles).toEqual([{ sid: 's2', title: '新集字幕' }])
+  })
+})
+
+describe('PlaybackSession - 播放模式记忆', () => {
+  function createSession() {
+    const fakeCore = {
+      store: { subscribe: vi.fn(() => () => {}) },
+      onEnded: vi.fn(() => () => {}),
+    } as any
+    return new PlaybackSession(fakeCore, {
+      pickCode: 'p1',
+      cid: 'root',
+      title: '第1集',
+      fileSize: '100MB',
+      isFavorite: false,
+    })
+  }
+
+  afterEach(() => {
+    localStorage.removeItem(PLAYBACK_MODE_STORAGE_KEY)
+  })
+
+  it('默认顺序播放；setMode 写入存储，新会话恢复上次模式', () => {
+    localStorage.removeItem(PLAYBACK_MODE_STORAGE_KEY)
+    const first = createSession()
+    expect(first.content.get().mode).toBe('sequence')
+
+    first.setMode('loop-all')
+    expect(localStorage.getItem(PLAYBACK_MODE_STORAGE_KEY)).toBe('loop-all')
+    expect(first.content.get().mode).toBe('loop-all')
+
+    const second = createSession()
+    expect(second.content.get().mode).toBe('loop-all')
+
+    second.setMode('loop-one')
+    expect(createSession().content.get().mode).toBe('loop-one')
   })
 })
