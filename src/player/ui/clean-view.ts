@@ -1149,7 +1149,11 @@ export function mountCleanView(options: CleanViewOptions) {
   const startLongPress = (e: MouseEvent) => {
     if (e.button !== 0) return
     if (isControlTarget(e.target as Node)) return
-    if (window.getSelection()?.toString()) return
+
+    // 点在画面上时先清掉遗留的文字选区（如刚选中的标题）：
+    // 否则 click 里的选区守卫会把这次点击误判成「正在拖选文字」而吞掉暂停/播放
+    const selection = window.getSelection()
+    if (selection && selection.toString()) selection.removeAllRanges()
 
     if (longPressTimer) clearTimeout(longPressTimer)
     longPressTimer = setTimeout(() => {
