@@ -90,6 +90,7 @@ const MAIN_WORLD_ALLOWED_PATHS = [
   { host: 'webapi.115.com', path: '/files/extract_info' },
   { host: 'webapi.115.com', path: '/files/push_extract' },
   { host: 'webapi.115.com', path: '/files/add_extract_file' },
+  { host: 'webapi.115.com', path: '/files/cancel_extract_task' },
   { host: 'webapi.115.com', path: '/label/list' },
   { host: 'webapi.115.com', path: '/label/add_multi' },
   { host: 'webapi.115.com', path: '/rb/delete' },

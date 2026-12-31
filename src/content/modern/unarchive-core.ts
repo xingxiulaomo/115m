@@ -2,7 +2,7 @@
  * 新版网盘 · 解压运行时（列表与网格共用）
  *
  * 115 新版页面本身没有解压能力，我们补的这套跑在「云端任务」上：
- * 提交 → 云端解析 → 云端解压 → 新文件夹落地，全程不可中止、不可并发。
+ * 提交 → 云端解析 → 云端解压 → 新文件夹落地，任务不可并发，但可在等待时取消。
  * 所以运行时**必须是单例**：列表入口、网格入口、批量解压三处点下去，
  * 都要看到同一把 `running` 锁、同一份进度条、同一个结果 Toast。
  *
@@ -19,6 +19,7 @@
 
 import {
   MAX_BATCH_UNARCHIVE_FILES,
+  UnarchiveCancelledError,
   createUnarchiveApi,
   ARCHIVE_API_BASE,
   type SavedUnarchiveTask,
@@ -31,7 +32,7 @@ import { readPlaylistCid, type FidMapLoader } from './list-fid-map'
 // ---------------------------------------------------------------------------
 // 任务记录：pickCode → 上次提交的云端解压任务
 //
-// 刷新/关页只会断掉轮询，云端任务还在跑（不可中止、不可并发）。把 extract_id
+// 刷新/关页只会断掉轮询，云端任务还在跑（不可并发，但可取消）。把 extract_id
 // 记下来，下次点「解压」先接上它收尾（含按设置删原包），而不是重复提交。
 // 存储沿用设置仓库的老路子：localStorage 为主，chrome.storage.local 尽力镜像（读以 localStorage 为准）。
 // ---------------------------------------------------------------------------
@@ -48,9 +49,7 @@ function loadUnarchiveTasks(): Record<string, SavedUnarchiveTask> {
   }
 }
 
-function saveUnarchiveTask(task: SavedUnarchiveTask): void {
-  const tasks = loadUnarchiveTasks()
-  tasks[task.pickCode] = task
+function persistUnarchiveTasks(tasks: Record<string, SavedUnarchiveTask>): void {
   try {
     localStorage.setItem(UNARCHIVE_TASK_KEY, JSON.stringify(tasks))
   }
@@ -60,6 +59,19 @@ function saveUnarchiveTask(task: SavedUnarchiveTask): void {
     c?.storage?.local?.set?.({ [UNARCHIVE_TASK_KEY]: tasks })
   }
   catch { /* ignore */ }
+}
+
+function saveUnarchiveTask(task: SavedUnarchiveTask): void {
+  const tasks = loadUnarchiveTasks()
+  tasks[task.pickCode] = task
+  persistUnarchiveTasks(tasks)
+}
+
+function removeUnarchiveTask(pickCode: string): void {
+  const tasks = loadUnarchiveTasks()
+  if (!(pickCode in tasks)) return
+  delete tasks[pickCode]
+  persistUnarchiveTasks(tasks)
 }
 
 /** 等待时长文案：<1 分钟显示秒，之后显示分钟 */
@@ -234,6 +246,7 @@ function ensureToastStyle(doc: Document): void {
       color: #8f959e;
       font-size: 12px;
       line-height: 1.55;
+      white-space: pre-wrap;
       word-break: break-all;
     }
     .m115-unarchive-dialog input {
@@ -272,6 +285,11 @@ function ensureToastStyle(doc: Document): void {
       color: #fff;
     }
     .m115-unarchive-dialog button.m115-unarchive-confirm:hover { background: #4a8dfa; }
+    .m115-unarchive-dialog button.m115-unarchive-danger {
+      border-color: transparent;
+      background: #fa5151;
+    }
+    .m115-unarchive-dialog button.m115-unarchive-danger:hover { background: #ff6b6b; }
 
     .m115-batch-unarchive-entry span { white-space: nowrap; }
   `
@@ -402,6 +420,51 @@ export function askUnarchivePassword(doc: Document, fileName: string, attempt: n
   })
 }
 
+/** 取消云端解压任务的二次确认（默认按钮是「继续等待」，避免误触不可恢复的操作） */
+export function confirmCancelUnarchiveTask(doc: Document, fileName: string): Promise<boolean> {
+  ensureToastStyle(doc)
+
+  return new Promise<boolean>((resolve) => {
+    const mask = doc.createElement('div')
+    mask.className = 'm115-unarchive-mask'
+    const dialog = doc.createElement('div')
+    dialog.className = 'm115-unarchive-dialog'
+    dialog.innerHTML = `
+      <h3>取消解压任务？</h3>
+      <p></p>
+      <div class="m115-unarchive-actions">
+        <button type="button" class="m115-unarchive-cancel">继续等待</button>
+        <button type="button" class="m115-unarchive-confirm m115-unarchive-danger">取消任务</button>
+      </div>
+    `
+    mask.appendChild(dialog)
+    doc.body.appendChild(mask)
+
+    const descEl = dialog.querySelector('p')!
+    const cancelBtn = dialog.querySelector<HTMLButtonElement>('.m115-unarchive-cancel')!
+    const confirmBtn = dialog.querySelector<HTMLButtonElement>('.m115-unarchive-confirm')!
+    descEl.textContent = `${fileName}\n取消后云端任务无法恢复；已产出的文件会保留，可稍后重新解压。`
+
+    const close = (value: boolean) => {
+      doc.removeEventListener('keydown', onKey, true)
+      mask.remove()
+      resolve(value)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' || event.key === 'Enter') {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        close(false)
+      }
+    }
+
+    cancelBtn.addEventListener('click', () => close(false))
+    confirmBtn.addEventListener('click', () => close(true))
+    doc.addEventListener('keydown', onKey, true)
+    cancelBtn.focus()
+  })
+}
+
 // ---------------------------------------------------------------------------
 // 行 / 卡片通用：文件名与压缩包判定
 //
@@ -511,6 +574,12 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
   let running = false
   let runningName = ''
 
+  // 当前可取消的云端任务（新提交 / 接上旧任务后由 API 层回调设置）
+  let activeTask: SavedUnarchiveTask | null = null
+  let abortController: AbortController | null = null
+  let cancelling = false
+  let noticePauseUntil = 0
+
   // 进度检测：解析/解压两阶段分开计时，同一个百分比停留太久时把话说透
   let lastPercent = -1
   let lastPhase: 'parse' | 'extract' | undefined
@@ -523,7 +592,7 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
     askPassword: (fileName, attempt) => askUnarchivePassword(doc, fileName, attempt),
     shouldDeleteArchive: () => getModernSettings().deleteArchiveAfterExtraction,
     onProgress: (_fileName, percent, phase) => {
-      if (!running) return
+      if (!running || cancelling || Date.now() < noticePauseUntil) return
       const now = Date.now()
       if (percent !== lastPercent || phase !== lastPhase) {
         lastPercent = percent
@@ -531,7 +600,7 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
         lastChangeAt = now
       }
       const slow = percent < 100 && now - lastChangeAt > 45000
-        ? `\n云端处理较慢（已等待 ${formatWaited(now - runStartedAt)}），任务不可中止，请耐心等待`
+        ? `\n云端处理较慢（已等待 ${formatWaited(now - runStartedAt)}），可继续等待，也可取消任务`
         : ''
       const stage = phase === 'parse' ? '云端解析' : '云端处理'
       showUnarchiveToast(doc, {
@@ -543,10 +612,14 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
             ? `${stage} ${Math.round(percent)}%${slow}`
             : phase === 'parse' ? '正在推起云端解析…' : `云端已接收任务${slow}`,
         percent,
+        action: runningCancelAction(percent),
         duration: 0,
       })
     },
     onTaskSubmitted: saveUnarchiveTask,
+    onTaskActive: (task) => {
+      activeTask = task
+    },
     loadPreviousTask: pickCode => loadUnarchiveTasks()[pickCode] || null,
     checkDelivered: async ({ folderCid, expectedCount }) => {
       if (!expectedCount) return null
@@ -562,7 +635,7 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
         const json = await archiveRequest<{ count?: number, data?: unknown[] }>(`${ARCHIVE_API_BASE}/files?${params}`)
         const count = json.count ?? json.data?.length ?? 0
         // percent 滞后时，这里给的是唯一可信的落地进度（0 = 还没吐文件，也报一次让用户有底）
-        if (running && count !== lastDeliveredCount && count < expectedCount) {
+        if (running && !cancelling && Date.now() >= noticePauseUntil && count !== lastDeliveredCount && count < expectedCount) {
           lastDeliveredCount = count
           showUnarchiveToast(doc, {
             title: `正在解压：${runningName}`,
@@ -570,6 +643,7 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
               ? `云端进度上报滞后 · 已落地 ${count}/${expectedCount} 个文件`
               : `云端进度上报滞后 · 文件还没开始落地（共 ${expectedCount} 个）`,
             percent: lastPercent,
+            action: runningCancelAction(lastPercent),
             duration: 0,
           })
         }
@@ -580,6 +654,53 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
       }
     },
   })
+
+  /** 进行中的 Toast 动作：可取消时提供「取消任务」，完成收尾阶段不再给取消入口 */
+  function runningCancelAction(percent: number): { label: string, onClick: () => void } | undefined {
+    if (!activeTask || cancelling || percent >= 100) return undefined
+    return { label: '取消任务', onClick: () => { void confirmAndCancel() } }
+  }
+
+  /** 二次确认后取消云端任务：先请求 115 取消成功，再中止本地轮询并移除任务记录 */
+  async function confirmAndCancel(): Promise<void> {
+    const task = activeTask
+    if (!task || cancelling) return
+
+    const confirmed = await confirmCancelUnarchiveTask(doc, task.folderName)
+    if (!confirmed || cancelling || activeTask !== task) return
+
+    cancelling = true
+    showUnarchiveToast(doc, {
+      title: '正在取消解压任务',
+      detail: task.folderName,
+      percent: lastPercent >= 0 ? lastPercent : 0,
+      duration: 0,
+    })
+
+    try {
+      await api.cancelTask(task.extractId)
+      removeUnarchiveTask(task.pickCode)
+      if (activeTask === task) {
+        abortController?.abort()
+        showUnarchiveToast(doc, {
+          title: '已取消解压任务',
+          detail: task.folderName,
+          tone: 'warning',
+          duration: 6000,
+        })
+      }
+    }
+    catch (error) {
+      cancelling = false
+      noticePauseUntil = Date.now() + 5000
+      showUnarchiveToast(doc, {
+        title: '取消任务失败',
+        detail: `${task.folderName}\n${error instanceof Error ? error.message : String(error)}`,
+        tone: 'error',
+        duration: 6000,
+      })
+    }
+  }
 
   const runOne = async (node: HTMLElement) => {
     if (running || inFlightNodes.has(node)) {
@@ -598,6 +719,10 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
 
     running = true
     runningName = file.fileName
+    activeTask = null
+    abortController = new AbortController()
+    cancelling = false
+    noticePauseUntil = 0
     lastPercent = -1
     lastPhase = undefined
     lastDeliveredCount = -1
@@ -606,7 +731,7 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
     showUnarchiveToast(doc, { title: `正在解压：${file.fileName}`, detail: '请不要关闭页面', percent: 0, duration: 0 })
 
     try {
-      const result = await api.unarchiveOne(file)
+      const result = await api.unarchiveOne(file, { signal: abortController.signal })
       if (result.ok) syncListAfterUnarchive()
       showUnarchiveToast(doc, {
         title: result.message,
@@ -617,6 +742,8 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
       })
     }
     catch (error) {
+      // 取消成功的 Toast 已经由 confirmAndCancel 展示，这里不要覆盖成「解压失败」
+      if (error instanceof UnarchiveCancelledError) return
       showUnarchiveToast(doc, {
         title: '解压失败',
         detail: `${file.fileName}\n${error instanceof Error ? error.message : String(error)}`,
@@ -627,6 +754,9 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
     finally {
       running = false
       runningName = ''
+      activeTask = null
+      abortController = null
+      cancelling = false
       inFlightNodes.delete(node)
     }
   }
@@ -652,6 +782,10 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
     }
 
     running = true
+    activeTask = null
+    abortController = new AbortController()
+    cancelling = false
+    noticePauseUntil = 0
     lastPercent = -1
     lastPhase = undefined
     lastDeliveredCount = -1
@@ -660,7 +794,7 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
     showUnarchiveToast(doc, { title: `准备解压 ${files.length} 个压缩包`, detail: '请保持页面打开', percent: 0, duration: 0 })
 
     try {
-      const results = await api.unarchiveMany(files)
+      const results = await api.unarchiveMany(files, { signal: abortController.signal })
       const success = results.filter(item => item.ok).length
       const failed = results.length - success
       if (success > 0) syncListAfterUnarchive()
@@ -675,9 +809,21 @@ export function acquireUnarchiveRuntime(options: UnarchiveRuntimeOptions): Unarc
         duration: 12000,
       })
     }
+    catch (error) {
+      if (error instanceof UnarchiveCancelledError) return
+      showUnarchiveToast(doc, {
+        title: '解压失败',
+        detail: error instanceof Error ? error.message : String(error),
+        tone: 'error',
+        duration: 9000,
+      })
+    }
     finally {
       running = false
       runningName = ''
+      activeTask = null
+      abortController = null
+      cancelling = false
     }
   }
 

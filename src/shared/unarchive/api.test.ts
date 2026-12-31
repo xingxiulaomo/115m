@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createUnarchiveApi, MAX_BATCH_UNARCHIVE_FILES, formatExtractStatus } from './api'
-import type { ArchiveRequest, UnarchiveFile } from './api'
+import { createUnarchiveApi, MAX_BATCH_UNARCHIVE_FILES, UnarchiveCancelledError, formatExtractStatus } from './api'
+import type { ArchiveRequest, ExtractEntry, UnarchiveFile } from './api'
 
 const FILE: UnarchiveFile = {
   fileName: '相册.zip',
@@ -20,8 +20,12 @@ interface MockState {
   parseStatuses?: Array<{ unzip_status?: number, progress?: number }>
   /** 解析状态查询返回空 data（模拟没有解析任务） */
   parseNoStatus?: boolean
+  /** extract_info 分页序列（不填 = 单页 a.jpg） */
+  entryPages?: Array<{ list: ExtractEntry[], next_marker?: string }>
   /** 解压进度序列 */
   percents?: number[]
+  /** 取消任务抛错（模拟云端已结束 / 取消失败） */
+  cancelError?: string
   createdAt?: string
   existingFolders?: string[]
 }
@@ -29,6 +33,7 @@ interface MockState {
 function makeRequest(state: MockState = {}) {
   const calls: Array<{ url: string, body?: string }> = []
   let extractInfoTries = 0
+  let extractInfoPage = 0
   let pollTries = 0
   let parseTries = 0
   let percentIndex = 0
@@ -37,6 +42,10 @@ function makeRequest(state: MockState = {}) {
     calls.push({ url, body: body?.toString() })
     const json = (value: unknown) => value as T
 
+    if (url.includes('/files/cancel_extract_task')) {
+      if (state.cancelError) throw new Error(state.cancelError)
+      return json({ state: true })
+    }
     if (url.includes('/files/add_extract_file?')) {
       pollTries += 1
       if (state.pollFailures && pollTries <= state.pollFailures) throw new Error('任务不存在')
@@ -54,6 +63,11 @@ function makeRequest(state: MockState = {}) {
       if (state.extractInfoFailures && extractInfoTries <= state.extractInfoFailures) {
         // 真实调用方（list-unarchive 的 archiveRequest）会把 state:false 转成异常
         throw new Error('压缩包已加密')
+      }
+      if (state.entryPages) {
+        const page = state.entryPages[Math.min(extractInfoPage, state.entryPages.length - 1)]
+        extractInfoPage += 1
+        return json({ data: page })
       }
       return json({ data: { list: [{ file_name: 'a.jpg', file_category: 1 }] } })
     }
@@ -161,10 +175,11 @@ describe('createUnarchiveApi', () => {
     expect(del?.body).toContain('111')
   })
 
-  it('解压前先预热解析：解析没完成不提交任务，解析进度走 parse 相位', async () => {
+  it('解压前先预热解析：未启动时 POST 启动，解析没完成不提交任务，解析进度走 parse 相位', async () => {
     const onProgress = vi.fn()
     const { api, calls } = makeApi({
       parseStatuses: [
+        { unzip_status: 0, progress: 0 },
         { unzip_status: 1, progress: 30 },
         { unzip_status: 4, progress: 100 },
       ],
@@ -173,7 +188,7 @@ describe('createUnarchiveApi', () => {
     const result = await api.unarchiveOne(FILE)
 
     expect(result.message).toBe('解压完成')
-    // POST push_extract 预热在 extract_info 之前
+    // 首次 GET 发现未启动 → POST push_extract 启动解析，之后才读 extract_info
     const warmIdx = calls.findIndex(c => c.url.includes('/files/push_extract') && c.body)
     const infoIdx = calls.findIndex(c => c.url.includes('/files/extract_info'))
     expect(warmIdx).toBeGreaterThanOrEqual(0)
@@ -188,6 +203,96 @@ describe('createUnarchiveApi', () => {
     const result = await api.unarchiveOne(FILE)
 
     expect(result.message).toBe('解压完成')
+  })
+
+  it('加密包：解析状态 6 就直接要密码，提交 secret 后继续，不再傻等超时', async () => {
+    const askPassword = vi.fn(async () => 'secret')
+    const onProgress = vi.fn()
+    const { api, calls } = makeApi({
+      parseStatuses: [
+        { unzip_status: 6, progress: 0 },
+        { unzip_status: 4, progress: 100 },
+      ],
+    }, { askPassword, onProgress })
+
+    const result = await api.unarchiveOne(FILE)
+
+    expect(result.ok).toBe(true)
+    expect(askPassword).toHaveBeenCalledTimes(1)
+    const push = calls.find(c => c.url.includes('/files/push_extract') && c.body)
+    expect(push?.body).toContain('secret')
+    const pushIdx = calls.findIndex(c => c.url.includes('/files/push_extract') && c.body)
+    const infoIdx = calls.findIndex(c => c.url.includes('/files/extract_info'))
+    expect(pushIdx).toBeGreaterThanOrEqual(0)
+    expect(pushIdx < infoIdx).toBe(true)
+    expect(onProgress).toHaveBeenCalledWith('相册.zip', 100, 'parse')
+  })
+
+  it('加密包：用户跳过密码立即报「压缩包已加密」，不建文件夹', async () => {
+    const askPassword = vi.fn(async () => null)
+    const { api, calls } = makeApi({
+      parseStatuses: [{ unzip_status: 6, progress: 0 }],
+    }, { askPassword })
+
+    await expect(api.unarchiveOne(FILE)).rejects.toThrow('压缩包已加密')
+
+    expect(calls.some(c => c.url.includes('/files/add') && !c.url.includes('extract'))).toBe(false)
+    expect(calls.some(c => c.url.includes('/files/extract_info'))).toBe(false)
+  })
+
+  it('不支持的压缩格式：status=7 立即报错，不拖到超时', async () => {
+    const { api, calls } = makeApi({
+      parseStatuses: [{ unzip_status: 7, progress: 0 }],
+    })
+
+    await expect(api.unarchiveOne(FILE)).rejects.toThrow('不支持此压缩格式')
+    expect(calls.some(c => c.url.includes('/files/extract_info'))).toBe(false)
+    expect(calls.some(c => c.url.includes('/files/add') && !c.url.includes('extract'))).toBe(false)
+  })
+
+  it('云端准备失败：启动后仍为 status=2/3 立即报错', async () => {
+    const { api, calls } = makeApi({
+      parseStatuses: [
+        { unzip_status: 3, progress: 0 },
+        { unzip_status: 2, progress: 0 },
+      ],
+    })
+
+    await expect(api.unarchiveOne(FILE)).rejects.toThrow('云端解压准备失败')
+    // 首次 status=3 需要 POST 启动；启动后 status=2 判失败
+    expect(calls.filter(c => c.url.includes('/files/push_extract') && c.body)).toHaveLength(1)
+    expect(calls.some(c => c.url.includes('/files/extract_info'))).toBe(false)
+  })
+
+  it('压缩包条目分页：按 next_marker 读全并全部提交', async () => {
+    const { api, calls } = makeApi({
+      entryPages: [
+        { list: [{ file_name: 'a.jpg', file_category: 1 }], next_marker: 'm2' },
+        { list: [{ file_name: 'b.jpg', file_category: 1 }] },
+      ],
+    })
+
+    const result = await api.unarchiveOne(FILE)
+
+    expect(result.ok).toBe(true)
+    const infoCalls = calls.filter(c => c.url.includes('/files/extract_info'))
+    expect(infoCalls).toHaveLength(2)
+    expect(infoCalls[0].url).not.toContain('next_marker')
+    expect(infoCalls[1].url).toContain('next_marker=m2')
+    const submit = calls.find(c => c.url.includes('/files/add_extract_file') && c.body)
+    expect(submit?.body).toContain('a.jpg')
+    expect(submit?.body).toContain('b.jpg')
+  })
+
+  it('压缩包条目分页标记重复：报错防死循环', async () => {
+    const { api } = makeApi({
+      entryPages: [
+        { list: [{ file_name: 'a.jpg', file_category: 1 }], next_marker: 'm2' },
+        { list: [{ file_name: 'b.jpg', file_category: 1 }], next_marker: 'm2' },
+      ],
+    })
+
+    await expect(api.unarchiveOne(FILE)).rejects.toThrow('分页重复')
   })
 
   it('没有 fileId 时回退查目录拿 fid', async () => {
@@ -304,6 +409,48 @@ describe('createUnarchiveApi', () => {
     await expect(api.unarchiveOne(FILE)).rejects.toThrow('不可并发')
 
     expect(calls.some(c => c.url.includes('/rb/delete') && c.body)).toBe(true)
+  })
+
+  it('cancelTask 调用 115 取消接口并带 extract_id', async () => {
+    const { api, calls } = makeApi()
+
+    await api.cancelTask('42')
+
+    const cancel = calls.find(c => c.url.includes('/files/cancel_extract_task'))
+    expect(cancel?.body).toContain('extract_id=42')
+  })
+
+  it('取消后 abort：立刻停止轮询并清理空文件夹', async () => {
+    const controller = new AbortController()
+    let aborted = false
+    const { api, calls } = makeApi({}, {
+      onProgress: (_fileName, _percent, phase) => {
+        if (phase === 'extract' && !aborted) {
+          aborted = true
+          controller.abort()
+        }
+      },
+    })
+
+    await expect(api.unarchiveOne(FILE, { signal: controller.signal }))
+      .rejects.toBeInstanceOf(UnarchiveCancelledError)
+
+    expect(calls.some(c => c.url.includes('/files/add_extract_file?'))).toBe(true)
+    // 取消后把刚建的空文件夹清掉，不留垃圾
+    expect(calls.some(c => c.url.includes('/rb/delete') && c.body)).toBe(true)
+  })
+
+  it('onTaskActive 在提交成功后回调当前任务（供 UI 取消）', async () => {
+    const onTaskActive = vi.fn()
+    const { api } = makeApi({}, { onTaskActive })
+
+    await api.unarchiveOne(FILE)
+
+    expect(onTaskActive).toHaveBeenCalledWith(expect.objectContaining({
+      pickCode: 'pc1',
+      extractId: '42',
+      folderName: '相册',
+    }))
   })
 
   it('轮询网络抖动：连续失败几次不中断，恢复后照常完成', async () => {

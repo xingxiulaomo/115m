@@ -71,6 +71,7 @@ describe('assertAllowedMainWorldUrl', () => {
     expect(() => assertAllowedMainWorldUrl('https://webapi.115.com/files/extract_info')).not.toThrow()
     expect(() => assertAllowedMainWorldUrl('https://webapi.115.com/files/push_extract')).not.toThrow()
     expect(() => assertAllowedMainWorldUrl('https://webapi.115.com/files/add_extract_file')).not.toThrow()
+    expect(() => assertAllowedMainWorldUrl('https://webapi.115.com/files/cancel_extract_task')).not.toThrow()
     expect(() => assertAllowedMainWorldUrl('https://webapi.115.com/label/list')).not.toThrow()
     expect(() => assertAllowedMainWorldUrl('https://webapi.115.com/label/add_multi')).not.toThrow()
     expect(() => assertAllowedMainWorldUrl('https://webapi.115.com/rb/delete')).not.toThrow()

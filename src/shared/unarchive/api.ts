@@ -9,12 +9,15 @@
  * 只依赖注入进来的 `request`，不碰 DOM、不碰 chrome.runtime，
  * 因此可在测试里直接喂假响应。
  *
- * 相比旧版多出来的三件事（都不注入就退化为旧版行为）：
+ * 相比旧版多出来的能力（都不注入就退化为旧版行为）：
  *   - 断点接管：提交成功即记录任务（SavedUnarchiveTask），重试时先接上云端任务
- *     收尾，不重建文件夹、不重复提交——115 的解压任务不可并发、不可中止。
+ *     收尾，不重建文件夹、不重复提交——115 的解压任务不可并发，但可通过
+ *     cancel_extract_task 取消。
  *   - 三重完成信号：percent ≥ 100 / unzip_status === 4 / 交付校验（目标文件夹
  *     条目数达标），进度停滞时不再干等。
  *   - 删原包前先确认解压结果落地，确认不了不删。
+ *   - 解析状态机对齐 115 最新协议：区分解析中 / 需密码 / 不支持格式 / 准备失败，
+ *     不再把异常状态拖到超时；压缩包目录按 next_marker 分页读全。
  */
 
 import { isSecondaryVolume, stripArchiveExtension } from '../archive'
@@ -39,6 +42,8 @@ const MAX_POLL_ERRORS = 6
 const STAGNANT_CHECK_START = 10
 /** 停滞期间每这么多轮查一次交付（约 7.5s 一次） */
 const STAGNANT_CHECK_EVERY = 5
+/** 压缩包条目分页上限（每页 999 条，防止异常 next_marker 死循环） */
+const MAX_ARCHIVE_PAGES = 200
 /** 批量时两个压缩包之间留出的间隔，避免触发风控 */
 export const BATCH_INTERVAL_MS = 600
 /** 一次最多解压多少个，与旧版一致 */
@@ -70,9 +75,10 @@ export interface UnarchiveResult {
 /**
  * 一次解压任务的云端记录（按 pickCode 存）。
  *
- * 115 的解压任务**不可并发、不可中止**：刷新/关页只会断掉轮询，云端继续跑。
+ * 115 的解压任务**不可并发**：刷新/关页只会断掉轮询，云端继续跑。
  * 把 extract_id 和目标文件夹记下来，下次点「解压」先接上它收尾，
  * 而不是重复建文件夹、重复提交（重复提交会被服务端拒绝）。
+ * 需要中止时可调用 cancel_extract_task 取消云端任务。
  */
 export interface SavedUnarchiveTask {
   pickCode: string
@@ -108,6 +114,8 @@ export interface UnarchiveApiOptions {
    * 不注入就没有断点接管能力，行为与旧版一致。
    */
   onTaskSubmitted?: (task: SavedUnarchiveTask) => void
+  /** 当前正在等待的云端任务（新提交或接上旧任务都会回调，供 UI 取消） */
+  onTaskActive?: (task: SavedUnarchiveTask) => void
   /** 按 pickCode 找上次的任务记录；没有返回 null */
   loadPreviousTask?: (pickCode: string) => SavedUnarchiveTask | null
   /**
@@ -118,15 +126,31 @@ export interface UnarchiveApiOptions {
   checkDelivered?: (task: { folderCid: string, expectedCount: number }) => Promise<boolean | null>
 }
 
+export interface UnarchiveRunOptions {
+  /** 用户取消时 abort：轮询立刻退出，已建的空文件夹由 API 层清理 */
+  signal?: AbortSignal
+}
+
 export interface UnarchiveApi {
-  unarchiveOne: (file: UnarchiveFile) => Promise<UnarchiveResult>
-  unarchiveMany: (files: UnarchiveFile[]) => Promise<UnarchiveResult[]>
+  unarchiveOne: (file: UnarchiveFile, options?: UnarchiveRunOptions) => Promise<UnarchiveResult>
+  unarchiveMany: (files: UnarchiveFile[], options?: UnarchiveRunOptions) => Promise<UnarchiveResult[]>
   readArchiveEntries: (pickCode: string) => Promise<ExtractEntry[]>
+  /** 取消云端解压任务（115 /files/cancel_extract_task） */
+  cancelTask: (extractId: string) => Promise<void>
+}
+
+/** 用户主动取消时抛出，与普通失败区分（运行时据此不报「解压失败」） */
+export class UnarchiveCancelledError extends Error {
+  constructor() {
+    super('已取消解压任务')
+    this.name = 'UnarchiveCancelledError'
+  }
 }
 
 interface ExtractStatusPayload {
   data?: {
     list?: ExtractEntry[]
+    next_marker?: string
     extract_id?: number | string
     percent?: number
     extract_status?: { unzip_status?: number, progress?: number }
@@ -137,6 +161,38 @@ interface ExtractStatusPayload {
 }
 
 const defaultSleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new UnarchiveCancelledError()
+}
+
+/** 可取消的 sleep：abort 时立即退出等待，不用等下一次轮询间隔 */
+async function sleepOrAbort(
+  sleep: (ms: number) => Promise<void>,
+  ms: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  throwIfAborted(signal)
+  if (!signal) {
+    await sleep(ms)
+    return
+  }
+  await new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      cleanup()
+      reject(new UnarchiveCancelledError())
+    }
+    const cleanup = () => signal.removeEventListener('abort', onAbort)
+    signal.addEventListener('abort', onAbort, { once: true })
+    sleep(ms).then(() => {
+      cleanup()
+      resolve()
+    }, (error) => {
+      cleanup()
+      reject(error)
+    })
+  })
+}
 
 /** 解压进度文案（与旧版一致） */
 export function formatExtractStatus(percent: number): string {
@@ -238,25 +294,47 @@ async function deleteEmptyFolder(
   return true
 }
 
-/** 读压缩包内的条目；加密包会失败，由上层走密码流程 */
+/**
+ * 读压缩包内的全部条目；加密包会失败，由上层走密码流程。
+ * 115 单页最多 999 条，超过必须按 `next_marker` 继续取，否则会漏提交条目。
+ */
 async function readArchiveEntries(
   request: ArchiveRequest,
   base: string,
   pickCode: string,
 ): Promise<ExtractEntry[]> {
-  const params = new URLSearchParams({
-    pick_code: pickCode,
-    file_name: '',
-    paths: '文件',
-    page_count: '999',
-  })
-  const json = await request<ExtractStatusPayload>(`${base}/files/extract_info?${params}`)
-  const list = json.data?.list || []
-  if (!list.length) throw new Error('压缩包内容为空或无法读取')
-  return list
+  const entries: ExtractEntry[] = []
+  const seenMarkers = new Set<string>()
+  let marker = ''
+
+  for (let page = 0; page < MAX_ARCHIVE_PAGES; page++) {
+    const params = new URLSearchParams({
+      pick_code: pickCode,
+      file_name: '',
+      paths: '文件',
+      page_count: '999',
+    })
+    if (marker) params.set('next_marker', marker)
+
+    const json = await request<ExtractStatusPayload>(`${base}/files/extract_info?${params}`)
+    const pageList = json.data?.list || []
+    entries.push(...pageList)
+
+    const next = json.data?.next_marker
+    if (!next) {
+      if (!entries.length) throw new Error('压缩包内容为空或无法读取')
+      return entries
+    }
+    if (typeof next !== 'string') throw new Error('压缩包目录分页格式异常')
+    if (seenMarkers.has(next)) throw new Error('压缩包目录分页重复')
+    seenMarkers.add(next)
+    marker = next
+  }
+
+  throw new Error('压缩包目录分页过多，无法读取完整条目')
 }
 
-/** 提交密码并等云端校验通过 */
+/** 提交密码并等云端校验通过（extract_info 失败后的兜底路径） */
 async function unlockWithPassword(
   options: Required<Pick<UnarchiveApiOptions, 'request' | 'sleep'>> & {
     base: string
@@ -270,13 +348,25 @@ async function unlockWithPassword(
   const body = new URLSearchParams({ pick_code: pickCode, secret: password })
   await request(`${base}/files/push_extract`, body)
 
+  let stillEncrypted = 0
   for (let i = 0; i < maxChecks; i++) {
     const json = await request<ExtractStatusPayload>(
       `${base}/files/push_extract?pick_code=${encodeURIComponent(pickCode)}`,
     )
-    const status = json.data?.extract_status?.unzip_status
-    const progress = json.data?.extract_status?.progress || 0
-    if (status === 4 || progress >= 100) return
+    const status = json.data?.extract_status
+    if (!status) return
+    const code = status.unzip_status == null ? NaN : Number(status.unzip_status)
+    const progress = status.progress || 0
+    if (code === 4 || progress >= 100) return
+    if (code === 7) throw new Error('115 不支持此压缩格式')
+    if (code === 2 || code === 3) throw new Error('115 云端解压准备失败')
+    if (code === 6) {
+      stillEncrypted += 1
+      if (stillEncrypted >= 3) throw new Error('密码不正确')
+    }
+    else {
+      stillEncrypted = 0
+    }
     await sleep(progressDelayMs)
   }
 
@@ -284,33 +374,66 @@ async function unlockWithPassword(
 }
 
 /**
- * 预热云端解析：先 POST 一把 push_extract（空密码）把解析任务推起来，
- * 再等 extract_status 到 4/100。
+ * 预热云端解析并处理加密 / 异常状态。
+ *
+ * 115 的真实状态机（push_extract 的 extract_status.unzip_status）：
+ *   - 4 / progress>=100：解析完成，可以读条目并提交解压；
+ *   - 0 / 2 / 3（尚未 POST 启动）：POST 一次 push_extract 启动解析；
+ *   - 2 / 3（已启动后仍出现）：云端准备失败；
+ *   - 6：压缩包加密，需要 POST push_extract(secret=密码) 并等校验通过；
+ *   - 7：115 不支持该压缩格式；
+ *   - 1：解析中，继续等。
  *
  * 为什么要有这步：解压任务提交后 percent 长时间停滞的根因是云端还在
- * 「解析」压缩包（建索引）——参照实现（tang-to-115-assistant）提交解压前
- * 必做同样的预热，解析过的包（二次解压、官方已扫过的）这里秒过，
- * 首次解压的大包则把真实进度在解析阶段就报给用户，而不是卡在假 20%。
+ * 「解析」压缩包（建索引）——提交解压前必须先等解析完成，解析过的包
+ * （二次解压、官方已扫过的）这里秒过，首次解压的大包则把真实进度在解析阶段
+ * 报给用户，而不是卡在假 20%；同时加密/不支持/失败要立刻给出准确提示，
+ * 不能傻等到超时。
  *
- * 非阻塞设计：推不动/查不到状态/超时都直接放行，不让预热挡住主流程。
+ * 非阻塞设计：查不到状态或网络异常时放行，后续 extract_info / 提交会给出
+ * 真实错误；只有拿到明确的终态（7、失败、密码放弃）才立即抛错。
  */
 async function warmArchiveParse(
   request: ArchiveRequest,
   base: string,
-  pickCode: string,
+  file: UnarchiveFile,
   opts: {
     sleep: (ms: number) => Promise<void>
     maxChecks: number
     progressDelayMs: number
     onPercent?: (percent: number) => void
+    askPassword?: (fileName: string, attempt: number) => Promise<string | null>
   },
 ): Promise<void> {
-  const { sleep, maxChecks, progressDelayMs, onPercent } = opts
+  const { sleep, maxChecks, progressDelayMs, onPercent, askPassword } = opts
+  const { pickCode, fileName } = file
+  let started = false
+  let passwordSubmitted = false
+  let passwordAttempts = 0
+  let passwordChecks = 0
 
-  try {
-    await request(`${base}/files/push_extract`, new URLSearchParams({ pick_code: pickCode, secret: '' }))
+  const submitPassword = async (): Promise<void> => {
+    if (!askPassword) throw new Error('压缩包已加密')
+    if (passwordAttempts >= 2) throw new Error('密码验证失败，请重试')
+
+    passwordAttempts += 1
+    const password = await askPassword(fileName, passwordAttempts)
+    if (password == null) throw new Error('压缩包已加密')
+
+    const body = new URLSearchParams({ pick_code: pickCode, secret: password })
+    try {
+      await request(`${base}/files/push_extract`, body)
+    }
+    catch (error) {
+      // 密码错误时 115 可能直接 state:false；还有重试机会就再问一次
+      if (passwordAttempts >= 2) throw error
+      await submitPassword()
+      return
+    }
+    started = true
+    passwordSubmitted = true
+    passwordChecks = 0
   }
-  catch { /* 无需解析/已加密的包推不动，不拦路 */ }
 
   for (let i = 0; i < maxChecks; i++) {
     let status: { unzip_status?: number, progress?: number } | undefined
@@ -321,13 +444,43 @@ async function warmArchiveParse(
       status = json.data?.extract_status
     }
     catch {
-      return // 查不到状态：可能没有解析任务，直接放行
+      return // 查不到状态：放行，让后续读条目/提交暴露真实错误
     }
     if (!status) return
 
+    const code = status.unzip_status == null ? NaN : Number(status.unzip_status)
     const progress = status.progress || 0
+    if (code === 4 || progress >= 100) {
+      onPercent?.(100)
+      return
+    }
+    if (!Number.isFinite(code)) return
+
     onPercent?.(progress)
-    if (status.unzip_status === 4 || progress >= 100) return
+
+    if (code === 7) throw new Error('115 不支持此压缩格式')
+    if (code === 6) {
+      if (!passwordSubmitted) {
+        await submitPassword()
+      }
+      else {
+        passwordChecks += 1
+        if (passwordChecks >= 3) await submitPassword()
+      }
+      await sleep(progressDelayMs)
+      continue
+    }
+
+    if ((code === 0 || code === 2 || code === 3) && !started) {
+      await request(`${base}/files/push_extract`, new URLSearchParams({ pick_code: pickCode }))
+      started = true
+    }
+    else if (code === 2 || code === 3) {
+      throw new Error('115 云端解压准备失败')
+    }
+    else if (code !== 0 && code !== 1) {
+      throw new Error(`115 返回了未知的压缩包状态（${code}）`)
+    }
 
     await sleep(progressDelayMs)
   }
@@ -395,15 +548,17 @@ async function waitExtractDone(
     progressDelayMs: number
     onPercent?: (percent: number) => void
     checkDelivered?: () => Promise<boolean | null>
+    signal?: AbortSignal
   },
 ): Promise<{ done: boolean, message: string }> {
-  const { sleep, maxChecks, progressDelayMs, onPercent, checkDelivered } = opts
+  const { sleep, maxChecks, progressDelayMs, onPercent, checkDelivered, signal } = opts
 
   let lastPercent = -1
   let stagnant = 0
   let errors = 0
 
   for (let i = 0; i < maxChecks; i++) {
+    throwIfAborted(signal)
     // 前半程跟得紧（percent 正常时几分钟内完成），后半程放慢长等
     const delay = i < maxChecks / 2 ? progressDelayMs : progressDelayMs * LATE_PHASE_FACTOR
 
@@ -412,12 +567,14 @@ async function waitExtractDone(
       json = await request<ExtractStatusPayload>(
         `${base}/files/add_extract_file?extract_id=${encodeURIComponent(extractId)}`,
       )
+      throwIfAborted(signal)
       errors = 0
     }
     catch (error) {
+      if (error instanceof UnarchiveCancelledError) throw error
       errors += 1
       if (errors > MAX_POLL_ERRORS) throw error
-      await sleep(delay)
+      await sleepOrAbort(sleep, delay, signal)
       continue
     }
 
@@ -431,13 +588,15 @@ async function waitExtractDone(
     // 进度长期不动：别干等 percent，隔几轮看一眼目标文件夹是否已经落地
     if (checkDelivered && stagnant >= STAGNANT_CHECK_START && i % STAGNANT_CHECK_EVERY === 0) {
       const delivered = await checkDelivered().catch(() => null)
+      throwIfAborted(signal)
       if (delivered) return { done: true, message: '解压完成' }
     }
 
-    await sleep(delay)
+    await sleepOrAbort(sleep, delay, signal)
   }
 
   // 超时前最后做一次交付校验，别错过「已完成但 percent 不动」的任务
+  throwIfAborted(signal)
   if (checkDelivered) {
     try {
       if (await checkDelivered()) return { done: true, message: '解压完成' }
@@ -447,7 +606,7 @@ async function waitExtractDone(
 
   return {
     done: false,
-    message: '任务已提交，云端仍在解压（不可中止）。已记住任务，稍后再点「解压」会自动接上进度并收尾',
+    message: '任务已提交，云端仍在解压。已记住任务，稍后再点「解压」会自动接上进度并收尾',
   }
 }
 
@@ -502,6 +661,7 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
     shouldDeleteArchive,
     onProgress,
     onTaskSubmitted,
+    onTaskActive,
     loadPreviousTask,
     checkDelivered,
   } = options
@@ -548,7 +708,9 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
     file: UnarchiveFile,
     prev: SavedUnarchiveTask,
     parentCid: string,
+    signal?: AbortSignal,
   ): Promise<UnarchiveResult | null> => {
+    throwIfAborted(signal)
     let status: { percent: number, unzipStatus?: number }
     try {
       const json = await request<ExtractStatusPayload>(
@@ -561,6 +723,7 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
       return null
     }
 
+    onTaskActive?.(prev)
     const delivered = async (): Promise<boolean | null> => {
       if (!checkDelivered || !prev.expectedCount) return null
       return checkDelivered({ folderCid: prev.folderCid, expectedCount: prev.expectedCount })
@@ -579,6 +742,7 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
         progressDelayMs,
         onPercent: percent => onProgress?.(file.fileName, percent, 'extract'),
         checkDelivered: delivered,
+        signal,
       })
       if (!wait.done) return { ok: true, fileName: file.fileName, message: wait.message }
       message = wait.message
@@ -609,30 +773,35 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
   const unarchiveOneWithCache = async (
     file: UnarchiveFile,
     existingNamesCache?: Map<string, Set<string>>,
+    signal?: AbortSignal,
   ): Promise<UnarchiveResult> => {
     if (isSecondaryVolume(file.fileName)) {
       return { ok: false, fileName: file.fileName, message: '疑似分卷文件，已跳过' }
     }
 
+    throwIfAborted(signal)
     const parentCid = file.parentId || readCidFromLocation()
 
     // 0) 上次提交过任务：先尝试接上——不重建文件夹、不重复提交（解压任务不可并发）
     const prev = loadPreviousTask?.(file.pickCode)
     if (prev?.extractId) {
-      const adopted = await adoptPreviousTask(file, prev, parentCid)
+      const adopted = await adoptPreviousTask(file, prev, parentCid, signal)
       if (adopted) return adopted
     }
 
     // 0.5) 预热云端解析：把真实进度在解析阶段就报出去，解析过的包这里秒过
-    await warmArchiveParse(request, baseUrl, file.pickCode, {
+    await warmArchiveParse(request, baseUrl, file, {
       sleep,
       maxChecks: maxProgressChecks,
       progressDelayMs,
       onPercent: percent => onProgress?.(file.fileName, percent, 'parse'),
+      askPassword,
     })
+    throwIfAborted(signal)
 
     // 1) 读条目（加密包在这里问密码），失败时还没建任何东西，不留垃圾
     const entries = await readEntriesWithPassword(file)
+    throwIfAborted(signal)
     const expectedCount = entries.filter(entry => (entry.file_name || '').length > 0).length
 
     const folder = await createUniqueFolder(
@@ -644,6 +813,7 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
     )
 
     try {
+      throwIfAborted(signal)
       let extractId: string
       try {
         extractId = await submitExtract(request, baseUrl, file, folder.cid, entries)
@@ -660,7 +830,7 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
       }
 
       // 记录任务先行：等待途中刷新/关页，下次点「解压」仍能接上
-      onTaskSubmitted?.({
+      const task: SavedUnarchiveTask = {
         pickCode: file.pickCode,
         extractId,
         folderCid: folder.cid,
@@ -669,7 +839,10 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
         fileId: file.fileId,
         parentId: parentCid,
         savedAt: Date.now(),
-      })
+      }
+      onTaskSubmitted?.(task)
+      onTaskActive?.(task)
+      throwIfAborted(signal)
 
       const { done, message } = await waitExtractDone(request, baseUrl, extractId, {
         sleep,
@@ -679,6 +852,7 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
         checkDelivered: checkDelivered
           ? () => checkDelivered({ folderCid: folder.cid, expectedCount })
           : undefined,
+        signal,
       })
 
       if (done && shouldDeleteArchive?.()) {
@@ -713,31 +887,47 @@ export function createUnarchiveApi(options: UnarchiveApiOptions): UnarchiveApi {
     }
   }
 
-  const unarchiveOne = (file: UnarchiveFile): Promise<UnarchiveResult> => unarchiveOneWithCache(file)
+  const unarchiveOne = (
+    file: UnarchiveFile,
+    runOptions?: UnarchiveRunOptions,
+  ): Promise<UnarchiveResult> => unarchiveOneWithCache(file, undefined, runOptions?.signal)
 
-  const unarchiveMany = async (files: UnarchiveFile[]): Promise<UnarchiveResult[]> => {
+  const unarchiveMany = async (
+    files: UnarchiveFile[],
+    runOptions?: UnarchiveRunOptions,
+  ): Promise<UnarchiveResult[]> => {
+    const signal = runOptions?.signal
     const batchFolderNames = new Map<string, Set<string>>()
     const results: UnarchiveResult[] = []
     for (let i = 0; i < files.length; i++) {
+      throwIfAborted(signal)
       const file = files[i]
       try {
-        results.push(await unarchiveOneWithCache(file, batchFolderNames))
+        results.push(await unarchiveOneWithCache(file, batchFolderNames, signal))
       }
       catch (error) {
+        if (error instanceof UnarchiveCancelledError) throw error
         results.push({
           ok: false,
           fileName: file.fileName,
           message: error instanceof Error ? error.message : String(error),
         })
       }
-      if (i < files.length - 1) await sleep(BATCH_INTERVAL_MS)
+      if (i < files.length - 1) await sleepOrAbort(sleep, BATCH_INTERVAL_MS, signal)
     }
+    throwIfAborted(signal)
     return results
+  }
+
+  const cancelTask = async (extractId: string): Promise<void> => {
+    const body = new URLSearchParams({ extract_id: extractId })
+    await request(`${baseUrl}/files/cancel_extract_task`, body)
   }
 
   return {
     unarchiveOne,
     unarchiveMany,
+    cancelTask,
     readArchiveEntries: (pickCode: string) => readArchiveEntries(request, baseUrl, pickCode),
   }
 }
