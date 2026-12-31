@@ -329,6 +329,21 @@
   letter-spacing: 0.3px;
 }
 
+/* 当前视频标签状态点：紧跟文件大小胶囊，颜色沿用 115 标签色 */
+.m115-v2-label-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #ccc;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.m115-v2-title-row .m115-v2-label-dot {
+  margin-left: -2px;
+}
+
 /* 面包屑导航行 (下移 3px 舒展对齐) */
 .m115-v2-crumbs-row {
   display: flex;
@@ -1487,7 +1502,25 @@
 .m115-pl-meta-tags {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.m115-pl-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.m115-pl-label-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: #ccc;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .m115-pl-size,
@@ -1495,10 +1528,6 @@
   font-size: 11px;
   color: rgba(255, 255, 255, 0.38);
   font-variant-numeric: tabular-nums;
-}
-
-.m115-pl-size-spacer {
-  flex: 1;
 }
 
 /* 缩略图框：固定高度，宽度按视频真实比例自适应（竖屏竖框 / 横屏横框），不裁剪也不留大黑边 */

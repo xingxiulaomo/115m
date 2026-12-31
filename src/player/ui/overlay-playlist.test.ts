@@ -110,6 +110,57 @@ describe('overlay playlist helpers', () => {
     expect(html).toContain('data-role="playlist-watched" style="margin-top:6px;display:none')
   })
 
+  it('播放列表项在元信息行显示标签状态点，多标签时首色点 + 全名提示', () => {
+    const html = buildPlaylistHtml([
+      {
+        pickCode: 'pc1',
+        fileId: '1',
+        name: '带标签',
+        size: '62.92MB',
+        labels: [
+          { id: '9', name: '停更', color: '#FFC132' },
+          { id: '10', name: '追更' },
+        ],
+      },
+      { pickCode: 'pc2', fileId: '2', name: '无标签', size: '1MB' },
+    ], 'pc1')
+
+    expect(html).toContain('data-role="playlist-label-dot"')
+    expect(html).toContain('background:#FFC132;')
+    expect(html).toContain('title="标签：停更、追更"')
+    expect(html.match(/data-role="playlist-label-dot"/g)?.length).toBe(2)
+
+    const compact = buildPlaylistHtml([
+      { pickCode: 'pc1', fileId: '1', name: '紧凑带标签', labels: [{ id: '9', name: '停更', color: '#ccc' }] },
+    ], 'pc1', 'compact')
+    expect(compact).toContain('m115-pl-meta-tags')
+    expect(compact).toContain('background:#ccc;')
+  })
+
+  it('patchPlaylistDom 在标签变化时同步更新状态点（不重建节点）', () => {
+    const listEl = document.createElement('div')
+    const items = [
+      { pickCode: 'pc1', fileId: '1', name: 'Ep 1', duration: 100 },
+    ]
+    listEl.innerHTML = buildPlaylistHtml(items, 'pc1')
+    const firstNode = listEl.querySelector('[data-pickcode="pc1"]')!
+    const dot = firstNode.querySelector('[data-role="playlist-label-dot"]') as HTMLElement
+    expect(dot.style.display).toBe('none')
+
+    const nextItems = [
+      { ...items[0], labels: [{ id: '9', name: '停更', color: '#FFC132' }] },
+    ]
+    expect(patchPlaylistDom(listEl, items, nextItems, 'pc1', 'pc1')).toBe(true)
+    expect(listEl.querySelector('[data-pickcode="pc1"]')).toBe(firstNode)
+    expect(dot.style.display).toBe('inline-block')
+    expect(dot.title).toBe('标签：停更')
+
+    const cleared = [{ ...nextItems[0], labels: [] }]
+    expect(patchPlaylistDom(listEl, nextItems, cleared, 'pc1', 'pc1')).toBe(true)
+    expect(dot.style.display).toBe('none')
+    expect(dot.hasAttribute('title')).toBe(false)
+  })
+
   it('紧凑模式下不渲染缩略图容器，且 lazyLoadPlaylistCovers 零开销直接退出', () => {
     const html = buildPlaylistHtml([
       { pickCode: 'pc1', fileId: '1', name: 'Test', size: '1 MB' },

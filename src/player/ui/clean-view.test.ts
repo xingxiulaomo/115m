@@ -1,9 +1,20 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountCleanView } from './clean-view'
 import { createContentStore } from '../state/content-state'
 import { Store } from '../state/store'
 import { initialPlayerState } from '../state/player-state'
+
+let originalIO: typeof IntersectionObserver | undefined
+
+beforeEach(() => {
+  originalIO = globalThis.IntersectionObserver
+  globalThis.IntersectionObserver = class MockIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof IntersectionObserver
+})
 
 function setup() {
   const container = document.createElement('div')
@@ -26,7 +37,7 @@ function setup() {
   const subtitles = { getTextAt: () => '' } as any
 
   const view = mountCleanView({ container, playerEl, core, content, subtitles })
-  return { container, toggle, view }
+  return { container, toggle, view, content }
 }
 
 /** 模拟用户拖选标题文字（真实场景：标题是播放器里唯一 user-select: text 的文字） */
@@ -54,6 +65,8 @@ afterEach(() => {
   destroy = null
   window.getSelection()?.removeAllRanges()
   document.body.innerHTML = ''
+  if (originalIO) globalThis.IntersectionObserver = originalIO
+  else delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver
 })
 
 describe('播放器画面点击 / 文字选区', () => {
@@ -91,5 +104,43 @@ describe('播放器画面点击 / 文字选区', () => {
     topBar.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }))
 
     expect(toggle).not.toHaveBeenCalled()
+  })
+})
+
+describe('播放器标题标签状态点', () => {
+  it('当前视频有标签时在大小胶囊后显示状态点，清空标签后隐藏', () => {
+    const { container, view, content } = setup()
+    destroy = view.destroy
+
+    const dot = container.querySelector('[data-role="current-label-dot"]') as HTMLElement
+    expect(dot.style.display).toBe('none')
+
+    content.set({
+      pickCode: 'p1',
+      fileSize: '62.92MB',
+      playlist: [{
+        pickCode: 'p1',
+        fileId: '1',
+        name: '测试标题',
+        labels: [
+          { id: '9', name: '停更', color: '#FFC132' },
+          { id: '10', name: '追更' },
+        ],
+      }],
+    })
+    expect(dot.style.display).toBe('inline-block')
+    expect(dot.title).toBe('标签：停更、追更')
+    expect(dot.previousElementSibling?.classList.contains('m115-v2-badge-size')).toBe(true)
+
+    content.set({
+      playlist: [{
+        pickCode: 'p1',
+        fileId: '1',
+        name: '测试标题',
+        labels: [],
+      }],
+    })
+    expect(dot.style.display).toBe('none')
+    expect(dot.hasAttribute('title')).toBe(false)
   })
 })

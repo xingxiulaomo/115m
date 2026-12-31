@@ -15,6 +15,7 @@ import type { ContentState } from '../state/content-state'
 import type { Store } from '../state/store'
 import type { OverlayPlaylistItem } from '../types/overlay-types'
 import { VirtualPlaylistView } from './virtual-playlist'
+import { getTagDotState } from './tag-dot'
 import {
   getPlaylistViewMode,
   togglePlaylistViewMode,
@@ -178,6 +179,7 @@ export function mountCleanView(options: CleanViewOptions) {
             ${Icons.Star()}
           </button>
           <span class="m115-v2-badge-size"></span>
+          <span class="m115-v2-label-dot" data-role="current-label-dot" style="display:none;"></span>
         </div>
         <div class="m115-v2-crumbs-row" style="display: none;"></div>
       </div>
@@ -1067,6 +1069,7 @@ export function mountCleanView(options: CleanViewOptions) {
   const titleTextEl = topBar.querySelector('.m115-v2-title-text') as HTMLElement
   const badgeIndexEl = topBar.querySelector('.m115-v2-badge-index') as HTMLElement
   const badgeSizeEl = topBar.querySelector('.m115-v2-badge-size') as HTMLElement
+  const labelDotEl = topBar.querySelector('[data-role="current-label-dot"]') as HTMLElement
 
   let prevContent: ContentState | null = null
   const renderContent = (c: ContentState) => {
@@ -1079,6 +1082,22 @@ export function mountCleanView(options: CleanViewOptions) {
     }
     if (!p || c.fileSize !== p.fileSize) {
       badgeSizeEl.textContent = c.fileSize || ''
+    }
+    if (!p || c.playlist !== p.playlist || c.pickCode !== p.pickCode) {
+      const currentItem = c.playlist.find(item => item.pickCode === c.pickCode)
+      const labelState = getTagDotState(currentItem?.labels)
+      if (labelState) {
+        labelDotEl.style.display = 'inline-block'
+        labelDotEl.style.background = labelState.color
+        labelDotEl.title = labelState.title
+        labelDotEl.setAttribute('aria-label', labelState.title)
+      }
+      else {
+        labelDotEl.style.display = 'none'
+        labelDotEl.style.background = ''
+        labelDotEl.removeAttribute('title')
+        labelDotEl.removeAttribute('aria-label')
+      }
     }
     if (!p || c.isFavorite !== p.isFavorite) {
       favBtn.classList.toggle('active', c.isFavorite)

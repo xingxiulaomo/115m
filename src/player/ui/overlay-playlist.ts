@@ -3,6 +3,7 @@ import { Icons } from '../../shared/icons'
 import { getVideoCovers, isM3u8Unavailable, peekCachedCovers, type VideoThumbnail } from '../../lib/videoThumbnail'
 import { formatCompactTime } from './hover-utils'
 import { PlaylistCoverScheduler, TaskCancelledError } from './playlist-scheduler'
+import { getTagDotState } from './tag-dot'
 import type { OverlayPlaylistItem } from '../types/overlay-types'
 import type { PlaylistViewMode } from './playlist-view-mode'
 
@@ -10,6 +11,14 @@ const esc = escapeHtml
 const PLAYLIST_COVER_FEATURE_ENABLED = true
 const PLAYLIST_COVER_CONCURRENCY = 2
 const SCROLL_STOP_DEBOUNCE_MS = 250
+
+function renderLabelDot(item: OverlayPlaylistItem): string {
+  const state = getTagDotState(item.labels)
+  if (!state) {
+    return '<span data-role="playlist-label-dot" class="m115-pl-label-dot" style="display:none;"></span>'
+  }
+  return `<span data-role="playlist-label-dot" class="m115-pl-label-dot" style="background:${state.color};" title="${esc(state.title)}" aria-label="${esc(state.title)}"></span>`
+}
 
 export function renderPlaylistProgress(item: OverlayPlaylistItem, active: boolean) {
   const watched = !!item.watched
@@ -62,6 +71,7 @@ export function renderPlaylistItemHtml(
             <div class="m115-pl-title" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
             <div class="m115-pl-meta-row">
               <div class="m115-pl-meta-tags">
+                ${renderLabelDot(item)}
                 ${item.size ? `<span class="m115-pl-size">${escapeHtml(item.size)}</span>` : ''}
                 ${durationText ? `<span class="m115-pl-dur">${durationText}</span>` : ''}
               </div>
@@ -94,7 +104,10 @@ export function renderPlaylistItemHtml(
         <div class="m115-pl-info">
           <div class="m115-pl-title" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
           <div class="m115-pl-meta-row">
-            ${item.size ? `<span class="m115-pl-size">${escapeHtml(item.size)}</span>` : '<span class="m115-pl-size-spacer"></span>'}
+            <div class="m115-pl-meta-left">
+              ${renderLabelDot(item)}
+              ${item.size ? `<span class="m115-pl-size">${escapeHtml(item.size)}</span>` : ''}
+            </div>
             <div class="m115-pl-actions">
               <button type="button" class="m115-pl-action" data-action="move" title="移动视频" aria-label="移动视频">
                 ${Icons.Move()}
@@ -187,6 +200,22 @@ export function applyItemProgressState(node: HTMLElement, item: OverlayPlaylistI
   const bar = node.querySelector<HTMLElement>('[data-role="playlist-progress-bar"]')
   const text = node.querySelector<HTMLElement>('[data-role="playlist-progress-text"]')
   const watchedEl = node.querySelector<HTMLElement>('[data-role="playlist-watched"]')
+  const labelDot = node.querySelector<HTMLElement>('[data-role="playlist-label-dot"]')
+  const labelState = getTagDotState(item.labels)
+
+  if (labelDot) {
+    if (labelState) {
+      labelDot.style.display = 'inline-block'
+      labelDot.style.background = labelState.color
+      labelDot.title = labelState.title
+      labelDot.setAttribute('aria-label', labelState.title)
+    }
+    else {
+      labelDot.style.display = 'none'
+      labelDot.removeAttribute('title')
+      labelDot.removeAttribute('aria-label')
+    }
+  }
 
   if (wrap) wrap.style.display = visible ? 'flex' : 'none'
   if (bar) {
