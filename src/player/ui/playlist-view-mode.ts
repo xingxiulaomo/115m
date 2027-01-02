@@ -1,10 +1,15 @@
 import { Icons } from '../../shared/icons'
+import { setPreferenceRaw } from '../../shared/preferences'
 
 export type PlaylistViewMode = 'card' | 'compact'
 
 export const PLAYLIST_VIEW_MODE_STORAGE_KEY = '115m-playlist-view-mode'
 
 const listeners = new Set<(mode: PlaylistViewMode) => void>()
+
+function notify(mode: PlaylistViewMode): void {
+  listeners.forEach(fn => fn(mode))
+}
 
 export function getPlaylistViewMode(): PlaylistViewMode {
   try {
@@ -22,15 +27,8 @@ export function getPlaylistViewMode(): PlaylistViewMode {
 }
 
 export function setPlaylistViewMode(mode: PlaylistViewMode): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(PLAYLIST_VIEW_MODE_STORAGE_KEY, mode)
-    }
-  }
-  catch {
-    // ignore
-  }
-  listeners.forEach(fn => fn(mode))
+  setPreferenceRaw(PLAYLIST_VIEW_MODE_STORAGE_KEY, mode)
+  notify(mode)
 }
 
 export function togglePlaylistViewMode(): PlaylistViewMode {
@@ -44,6 +42,14 @@ export function onPlaylistViewModeChange(callback: (mode: PlaylistViewMode) => v
   return () => {
     listeners.delete(callback)
   }
+}
+
+// 跨标签 / 跨子域收到偏好更新后 localStorage 缓存会被刷新，这里同步通知当前播放器 UI
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== PLAYLIST_VIEW_MODE_STORAGE_KEY) return
+    notify(getPlaylistViewMode())
+  })
 }
 
 export function renderPlaylistViewModeSwitch(currentMode: PlaylistViewMode): string {

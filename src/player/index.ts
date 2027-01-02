@@ -6,6 +6,7 @@ import { bindKeyboard } from './adapters/keyboard'
 import { exitPlayer } from './services/exit'
 import { debugLog } from './services/debug'
 import { loadVolumePreference } from './services/history'
+import { hydratePreferences } from '../shared/preferences'
 import type { NavigateToVideoOptions } from './services/player-query'
 import type { OverlayPathItem, OverlayTagItem, PlayerTagContext } from './types/overlay-types'
 import type { MoveTargetPicker } from './types/move-picker'
@@ -25,6 +26,11 @@ export interface IgnitePlayerOptions {
   isFavorite?: boolean
   /** 播放器挂载点；旧版默认取 #media-player-container */
   container?: HTMLElement
+  /**
+   * 是否在点火前从扩展存储恢复偏好（新版 MAIN world 经 bridge）。
+   * 不传 = 旧版整页行为不变，只使用同源 localStorage 缓存。
+   */
+  hydratePreferences?: boolean
   /** 关闭播放器（旧版默认关标签页 / 回目录） */
   onExit?: (cid: string) => void | Promise<void>
   /** 切集时如何写回 URL（旧版默认保留 pathname，只改 query） */
@@ -71,6 +77,11 @@ export async function ignitePlayer(options: IgnitePlayerOptions = {}): Promise<(
   if (!pickCode) {
     console.warn('[115m-v2] 未找到有效的 pickCode')
     return
+  }
+
+  if (options.hydratePreferences) {
+    // 新版播放器运行在 MAIN world，先经 bridge 把扩展存储里的偏好回填到同源 localStorage
+    await hydratePreferences()
   }
 
   const container = options.container

@@ -1,5 +1,6 @@
 import dialogCss from './move-dialog.css?inline'
 import { escapeHtml } from '../../shared/utils'
+import { setPreferenceRaw } from '../../shared/preferences'
 import { canUseRuntimeMessaging, getRuntimeApi } from '../runtime/runtime'
 import {
   apiCreateFolder,
@@ -39,7 +40,7 @@ function saveRecentMove(record: Omit<RecentMoveRecord, 'timestamp'>) {
   const recent = getRecentMoves().filter(r => r.cid !== record.cid)
   recent.unshift({ ...record, timestamp: Date.now() })
   if (recent.length > MAX_RECENT) recent.length = MAX_RECENT
-  localStorage.setItem(RECENT_MOVES_KEY, JSON.stringify(recent))
+  setPreferenceRaw(RECENT_MOVES_KEY, JSON.stringify(recent))
 }
 
 export class MoveDialog {

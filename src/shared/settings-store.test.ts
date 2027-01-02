@@ -113,7 +113,9 @@ describe('createSettingsStore 版本隔离', () => {
     setMock.mockClear()
     expect(s.reset()).toEqual({ ids: ['a'], flag: true })
     expect(s.get()).toEqual({ ids: ['a'], flag: true })
-    expect(setMock).toHaveBeenCalledWith({ [s.storageKey]: { ids: ['a'], flag: true } })
+    expect(setMock).toHaveBeenCalledWith({
+      'm115:pref:v1:m115:modern:settings': JSON.stringify({ ids: ['a'], flag: true }),
+    })
   })
 
   it('相同 raw 缓存命中不重复 normalize，修改外部返回值或直接改动 storage 均安全', () => {

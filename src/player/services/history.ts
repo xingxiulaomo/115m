@@ -1,3 +1,5 @@
+import { setPreferenceRaw } from '../../shared/preferences'
+
 export interface VolumePreference {
   volume: number
   muted: boolean
@@ -28,8 +30,10 @@ export interface PlaylistProgressSnapshot {
 
 /**
  * 泛型 localStorage map 读写：消除多组同构偏好存储的重复实现。
+ * syncPreference 为真时写入同时持久化到 chrome.storage.local（用户偏好），
+ * 否则只作为会话级缓存留在 localStorage（如本地播放进度）。
  */
-function createStorageMap<T>(storageKey: string) {
+function createStorageMap<T>(storageKey: string, syncPreference = false) {
   const read = (): Record<string, T> => {
     try {
       const raw = localStorage.getItem(storageKey)
@@ -44,7 +48,9 @@ function createStorageMap<T>(storageKey: string) {
 
   const write = (map: Record<string, T>) => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(map))
+      const serialized = JSON.stringify(map)
+      if (syncPreference) setPreferenceRaw(storageKey, serialized)
+      else localStorage.setItem(storageKey, serialized)
     }
     catch {
       // ignore storage errors
@@ -58,7 +64,7 @@ const QUALITY_PREF_STORAGE_KEY = '115m-quality-preferences'
 const VOLUME_PREF_STORAGE_KEY = '115m-volume-preference'
 const MAX_QUALITY_PREF_ENTRIES = 500
 
-const qualityPrefs = createStorageMap<QualityPreference>(QUALITY_PREF_STORAGE_KEY)
+const qualityPrefs = createStorageMap<QualityPreference>(QUALITY_PREF_STORAGE_KEY, true)
 const DEFAULT_VOLUME_PREFERENCE: VolumePreference = {
   volume: 0.6,
   muted: false,
@@ -176,13 +182,7 @@ export function loadVolumePreference(): VolumePreference {
 }
 
 export function saveVolumePreference(preference: VolumePreference) {
-  try {
-    if (typeof localStorage === 'undefined' || !localStorage) return
-    localStorage.setItem(VOLUME_PREF_STORAGE_KEY, JSON.stringify(normalizeVolumePreference(preference)))
-  }
-  catch {
-    // ignore storage errors
-  }
+  setPreferenceRaw(VOLUME_PREF_STORAGE_KEY, JSON.stringify(normalizeVolumePreference(preference)))
 }
 
 /**

@@ -1,4 +1,5 @@
 import { initModern } from '../content/modern/index'
+import { hydratePreferences } from '../shared/preferences'
 
 /**
  * 新版 115 SPA 专属入口（仅顶帧运行）。
@@ -18,8 +19,10 @@ export default defineContentScript({
   runAt: 'document_end',
   allFrames: false,
   cssInjectionMode: 'ui',
-  main() {
+  async main() {
     if (window.top !== window) return
+    // 优先从扩展存储恢复用户偏好到 localStorage 缓存，没有记录时把旧缓存迁上去
+    await hydratePreferences()
     initModern(document)
   },
 })

@@ -154,6 +154,7 @@ export function mountModernPlayer(options: MountModernPlayerOptions): ModernPlay
     pickCode: options.route.pickCode,
     title: options.route.name || undefined,
     container: overlay,
+    hydratePreferences: true,
     // 选集封面只用官方云端封面；缺失即占位，绝不抽帧
     playlistCoverMode: 'official',
     // 移动目标选择：不传 moveTargetPicker，统一走播放器自建移动弹窗（自建弹窗在移动瞬间直接产出权威目标路径，实现左上角面包屑瞬时同步）

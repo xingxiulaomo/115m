@@ -2,13 +2,16 @@
  * 版本隔离的设置仓库工厂
  *
  * 设计目标：新旧两版**完全物理隔离**，各自持有独立的：
- *   - localStorage 键
+ *   - localStorage 缓存键
  *   - CustomEvent 事件名
- *   - chrome.storage 同步键
+ *   - chrome.storage 持久化键（经 shared/preferences 统一写入）
  *
+ * localStorage 只做同步读取缓存，启动时由 hydratePreferences 从扩展存储回填；
  * 任何一方的读写都不会触碰另一方的数据，砍掉某一版时只要不再调用其 createSettingsStore
  * 即可，另一版零改动。
  */
+
+import { persistPreferenceValue } from './preferences'
 
 export interface SettingsStoreOptions<T> {
   /** localStorage / chrome.storage 使用的完整键名（必须全局唯一） */
@@ -73,16 +76,17 @@ export function createSettingsStore<T extends object>(options: SettingsStoreOpti
   let cachedRaw: string | null | undefined
   let cachedValue: T | undefined
 
-  const syncCrossOriginStorage = (next: T) => {
-    try {
-      const c = (globalThis as any)?.chrome
-      if (c?.storage?.local?.set) {
-        void c.storage.local.set({ [storageKey]: next })
+  const persist = (next: T, serialized?: string) => {
+    let raw = serialized
+    if (raw === undefined) {
+      try {
+        raw = JSON.stringify(next)
+      }
+      catch {
+        raw = undefined
       }
     }
-    catch {
-      // ignore
-    }
+    if (raw !== undefined) persistPreferenceValue(storageKey, raw)
   }
 
   const get = (): T => {
@@ -115,11 +119,18 @@ export function createSettingsStore<T extends object>(options: SettingsStoreOpti
   const update = (partial: Partial<T>): T => {
     const merged = { ...get(), ...partial }
     const next = normalize(merged, defaults)
+    let serialized: string | undefined
+
+    try {
+      serialized = JSON.stringify(next)
+    }
+    catch {
+      serialized = undefined
+    }
 
     const storage = getStorage()
-    if (storage) {
+    if (storage && serialized !== undefined) {
       try {
-        const serialized = JSON.stringify(next)
         storage.setItem(storageKey, serialized)
         cachedStorage = storage
         cachedRaw = serialized
@@ -132,8 +143,8 @@ export function createSettingsStore<T extends object>(options: SettingsStoreOpti
       }
     }
 
-    // 跨源同步（115vod 等域读取）
-    syncCrossOriginStorage(next)
+    // 扩展存储持久化（chrome.storage.local，跨标签 / 跨子域）
+    persist(next, serialized)
 
     const target = getEventTarget()
     if (target && typeof target.dispatchEvent === 'function') {
@@ -172,10 +183,16 @@ export function createSettingsStore<T extends object>(options: SettingsStoreOpti
 
   const reset = (): T => {
     const next = cloneValue(defaults)
+    let serialized: string | undefined
+    try {
+      serialized = JSON.stringify(next)
+    }
+    catch {
+      serialized = undefined
+    }
     const storage = getStorage()
-    if (storage) {
+    if (storage && serialized !== undefined) {
       try {
-        const serialized = JSON.stringify(next)
         storage.setItem(storageKey, serialized)
         cachedStorage = storage
         cachedRaw = serialized
@@ -187,7 +204,7 @@ export function createSettingsStore<T extends object>(options: SettingsStoreOpti
         cachedValue = undefined
       }
     }
-    syncCrossOriginStorage(next)
+    persist(next, serialized)
     const target = getEventTarget()
     try {
       target?.dispatchEvent(new CustomEvent(eventName, { detail: next }))

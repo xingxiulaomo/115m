@@ -9,6 +9,13 @@
  */
 
 import { CONTEXT_INVALIDATED_ERROR, isContextInvalidated } from '../../shared/runtime-utils'
+import {
+  PREFERENCE_CHANGED_CHANNEL,
+  clearPreferenceBridgeReady,
+  handlePreferenceRequest,
+  markPreferenceBridgeReady,
+  preferenceKeyFromStorageKey,
+} from '../../shared/preferences'
 
 const REQ_CHANNEL = '115M_BRIDGE_REQ'
 const RESP_CHANNEL = '115M_BRIDGE_RESP'
@@ -20,6 +27,9 @@ function resolveTargetOrigin(): string {
 }
 
 export function installModernBridge(): () => void {
+  markPreferenceBridgeReady()
+  const targetOrigin = resolveTargetOrigin()
+
   const handler = async (event: MessageEvent) => {
     if (event.source && event.source !== window) return
     if (event.origin && event.origin !== window.location.origin) return
@@ -30,8 +40,12 @@ export function installModernBridge(): () => void {
     const { id, payload } = data as { id?: number, payload?: unknown }
     if (typeof id !== 'number') return
 
-    const targetOrigin = resolveTargetOrigin()
     try {
+      const preferenceResult = await handlePreferenceRequest(payload)
+      if (preferenceResult !== undefined) {
+        window.postMessage({ channel: RESP_CHANNEL, id, result: preferenceResult }, targetOrigin)
+        return
+      }
       const result = await chrome.runtime.sendMessage(payload)
       window.postMessage({ channel: RESP_CHANNEL, id, result }, targetOrigin)
     }
@@ -46,6 +60,39 @@ export function installModernBridge(): () => void {
     }
   }
 
+  const forwardPreferenceChanges = (
+    changes: Record<string, { newValue?: unknown }>,
+    areaName?: string,
+  ) => {
+    if (areaName && areaName !== 'local') return
+    for (const [storageKey, change] of Object.entries(changes)) {
+      const key = preferenceKeyFromStorageKey(storageKey)
+      if (!key) continue
+      window.postMessage({
+        channel: PREFERENCE_CHANGED_CHANNEL,
+        key,
+        value: typeof change.newValue === 'string' ? change.newValue : null,
+      }, targetOrigin)
+    }
+  }
+
+  const storageOnChanged = chrome.storage?.onChanged
+  try {
+    storageOnChanged?.addListener(forwardPreferenceChanges)
+  }
+  catch {
+    // ignore
+  }
+
   window.addEventListener('message', handler)
-  return () => window.removeEventListener('message', handler)
+  return () => {
+    window.removeEventListener('message', handler)
+    try {
+      storageOnChanged?.removeListener(forwardPreferenceChanges)
+    }
+    catch {
+      // ignore
+    }
+    clearPreferenceBridgeReady()
+  }
 }
